@@ -539,7 +539,7 @@ function moveToBench(u) {
 function genWave(n) {
   const cfg={wave:n,enemies:[],isBoss:n%10===0,boss:null,rewardGold:30+n*8};
   const elms=['water','fire','stone','air'];
-  const count=3+Math.floor(n*0.8);
+  const count=3+Math.floor(n*0.75);   // slightly fewer enemies per wave
   const mTier=n>=100?9:n>=70?8:n>=50?7:n>=35?6:n>=25?5:n>=18?4:n>=10?3:n>=4?2:n>=1?1:0;
   let rem=count;
   const types=elms.slice(0, Math.min(4,1+Math.floor(n/3)));
@@ -555,13 +555,13 @@ function genWave(n) {
     cfg.boss={element:be,name:bosses[be][Math.floor(n/20)%2],hp:Math.floor(EL[be].hp*5*(1+n*0.08)),atk:Math.floor(EL[be].atk*2*(1+n*0.08)),speed:EL[be].spd*2.5,tier:3,isBoss:true};
     cfg.rewardGold=100+n*20;
   }
-  return {config:cfg,scale:1+(n-1)*0.08};
+  return {config:cfg,scale:1+(n-1)*0.075};   // waves scale a touch slower
 }
 
 function spawnEnemy(elm,tier,scale) {
   const e=EL[elm]; const t=Math.min(tier,TIER_MAX);
   // Enemies are ~65% as strong as player units of same tier
-  const weak=0.65;
+  const weak=0.62;   // enemies a hair weaker than before (0.65)
   return {
     id:nuid(),element:elm,tier:t,name:e.name,hp:Math.floor(e.hp*TIER_HP[t]*scale*weak),
     maxHp:Math.floor(e.hp*TIER_HP[t]*scale*weak),atk:Math.floor(e.atk*TIER_ATK[t]*scale*weak),
@@ -855,7 +855,9 @@ function buildNPCArmy(npc){
           }
         }
       }
-      unit.gridRow=r;unit.gridCol=c;unit.hp=unit.maxHp;
+      unit.gridRow=r;unit.gridCol=c;
+      unit.maxHp=unit.hp=Math.floor(unit.maxHp*0.95);   // NPC armies: a tiny 5% trim
+      unit.atk=Math.floor(unit.atk*0.95);
       grid[r][c]=ser(unit);
       placed++;
     }
@@ -895,7 +897,7 @@ const WEAK_GEN_MAX=12;       // when the weakest NPC passes this wave, spawn a f
 /* army tier grows with the NPC's rank: a wave-200 veteran fields
    tier-6 units, and truly ancient NPCs reach the T20 ceiling */
 function npcTierForWave(w){
-  return Math.min(TIER_MAX, w<10?0: w<20?1: w<35?2: w<60?3: w<100?4: w<160?5: 6+Math.floor((w-160)/50));
+  return Math.min(TIER_MAX, w<12?0: w<25?1: w<40?2: w<70?3: w<110?4: w<170?5: 6+Math.floor((w-170)/55));
 }
 function npcLevelUpAll(ranks){
   if(ranks<=0)return;
