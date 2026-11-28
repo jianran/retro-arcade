@@ -690,7 +690,7 @@ const ACHS=[
   {id:'tier3',name:'Mythical Power',desc:'Create a Tier 4 unit',ck:s=>{let f=false;forEachUnit(u=>{if(u.tier>=3)f=true;});return f;}},
   {id:'tier5',name:'Legendary Forge',desc:'Create a Tier 6 unit',ck:s=>{let f=false;forEachUnit(u=>{if(u.tier>=5)f=true;});return f;}},
   {id:'tier7',name:'Godlike Creation',desc:'Create a Tier 8 unit',ck:s=>{let f=false;forEachUnit(u=>{if(u.tier>=7)f=true;});return f;}},
-  {id:'tier9',name:'Cosmic Ascension',desc:'Create a Tier 10 unit!',ck:s=>{let f=false;forEachUnit(u=>{if(u.tier>=9)f=true;});return f;}},
+  {id:'tier9',name:'Cosmic Ascension',desc:'Create a Tier 20 unit!',ck:s=>{let f=false;forEachUnit(u=>{if(u.tier>=19)f=true;});return f;}},
   {id:'hybrid',name:'Hybrid Creator',desc:'Create a hybrid unit',ck:s=>{let f=false;forEachUnit(u=>{if(u.isHybrid)f=true;});return f;}},
   {id:'full',name:'Full Deployment',desc:'Fill all 20 grid slots',ck:s=>{let c=0;for(let r=0;r<GRID_ROWS;r++)for(let cc=0;cc<GRID_COLS;cc++)if(S.grid[r][cc])c++;return c>=20;}},
 ];
@@ -1626,7 +1626,7 @@ function dUnit(u,x,y,sz,dr,t){
   const bob=dr?0:Math.sin(t*3+u.gridRow+u.gridCol)*1.5;
   const y2=y+bob;
   // Tier-based aura glow
-  const tierGlow=[0,2,4,6,10,14,18,22,26,30][Math.min(u.tier,9)];
+  const tierGlow=[0,2,4,6,10,14,18,22,26,30,32,34,36,38,40,42,44,46,48,50,52][Math.min(u.tier,TIER_MAX)];
   const glowColor=u.isHybrid?'#ffddff':(u.glow||EL[u.element]?.glow);
   ctx.save();
   if(dr){ctx.shadowColor='rgba(255,255,255,.6)';ctx.shadowBlur=20;}
@@ -1635,12 +1635,13 @@ function dUnit(u,x,y,sz,dr,t){
   ctx.font=`${sz*.45}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillText(uEmoji(u),x,y2);ctx.restore();
 
-  const stars=['★','★★','★★★','★★★★','T5','T6','T7','T8','T9','T10'];
-  const starColors=['#aaa','#44cc44','#4488ff','#ff44ff','#ff8844','#ff4444','#cc44ff','#44ffff','#ff44aa','#ffff44'];
-  ctx.fillStyle=starColors[Math.min(u.tier,9)];
+  const stars=['★','★★','★★★','★★★★','T5','T6','T7','T8','T9','T10','T11','T12','T13','T14','T15','T16','T17','T18','T19','T20','T20'];
+  const starColors=['#aaa','#44cc44','#4488ff','#ff44ff','#ff8844','#ff4444','#cc44ff','#44ffff','#ff44aa','#ffff44','#ff8844','#ff4444','#cc44ff','#44ffff','#ff44aa','#ffff44','#ff8844','#ff4444','#cc44ff','#44ffff','#ff44aa'];
+  const ti=Math.min(u.tier,TIER_MAX);
+  ctx.fillStyle=starColors[ti];
   ctx.font=`bold ${sz*.18}px system-ui`;ctx.textAlign='center';
-  ctx.shadowColor=starColors[Math.min(u.tier,9)];ctx.shadowBlur=4;
-  ctx.fillText(stars[Math.min(u.tier,9)],x,y2-sz/2-10);ctx.shadowBlur=0;
+  ctx.shadowColor=starColors[ti];ctx.shadowBlur=4;
+  ctx.fillText(stars[ti],x,y2-sz/2-10);ctx.shadowBlur=0;
 
   const hpP=u.hp/u.maxHp,bW2=sz*.8,bH=5,bY2=y2+sz/2+6;
   // HP bar background
@@ -2356,7 +2357,7 @@ function showUnitInfo(u){
       <p>🛡️ Element: <b>${u.elements.map(e=>EL[e].name).join(' + ')}</b> ${u.isHybrid?'(Hybrid)':''}</p>
       <p>🎯 Counters: <b>${counters.map(c=>EL[c]?.name||c).join(', ')}</b> (2× damage)</p>
       ${ab?`<p>✨ Special: <b>${ab.icon} ${ab.name}</b> — ${ab.desc} (CD: ${(ab.cd*Math.max(0.35,1-u.tier*0.07)).toFixed(1)}s)</p>`:''}
-      <p>⭐ XP: ${u.xp} | Tier ${u.tier+1}/21</p>
+      <p>⭐ XP: ${u.xp} | Tier ${Math.min(u.tier+1,20)}/20</p>
       ${u.shielded?'<p>🛡️ Shielded — next hit blocked!</p>':''}
       <p style="text-align:center;color:var(--text-dim);font-size:10px;">Click anywhere to close</p>
     </div></div>`;
