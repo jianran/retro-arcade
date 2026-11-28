@@ -853,6 +853,7 @@ function generateNPCs(){
     // Build and save their army
     const grid=buildNPCArmy(npc);
     const save={wave:npc.wave,gold:500+npc.wave*10,baseHp:BASE_MAX_HP,baseMaxHp:BASE_MAX_HP,
+      npcTier:npc.tier,element:npc.element,count:npc.count,hybrid:!!npc.hybrid,
       potions:0,deathRays:0,ultraRays:0,
       bench:[],grid,
       stats:{wavesCleared:npc.wave-1,totalGold:0,totalMerges:0,bossesDefeated:Math.floor(npc.wave/10)},
@@ -872,6 +873,11 @@ const NPC_CLOCK_KEY='elem_merge_npc_clock';
 const NPC_MAX=30;            // cap on generated NPCs so the list stays sane
 const WEAK_GEN_MAX=12;       // when the weakest NPC passes this wave, spawn a fresh weak one
 
+/* army tier grows with the NPC's rank: a wave-200 veteran fields
+   tier-9 units, not the tier-0 rookies they started with */
+function npcTierForWave(w){
+  return Math.min(9, w<10?0: w<20?1: w<35?2: w<60?3: w<100?4: w<160?5: 6+Math.floor((w-160)/80));
+}
 function npcLevelUpAll(ranks){
   if(ranks<=0)return;
   const profiles=getProfiles();
@@ -880,7 +886,17 @@ function npcLevelUpAll(ranks){
     p.wave=(p.wave||1)+ranks;
     try{
       const r=localStorage.getItem(saveKey(p.id));
-      if(r){const d=JSON.parse(r);d.wave=p.wave;localStorage.setItem(saveKey(p.id),JSON.stringify(d));}
+      if(r){
+        const d=JSON.parse(r);
+        d.wave=p.wave;
+        // rank up the army too when the wave crosses a tier threshold
+        const newTier=npcTierForWave(p.wave);
+        if(newTier>(d.npcTier||0)){
+          d.npcTier=newTier;
+          d.grid=buildNPCArmy({element:d.element||'water',count:d.count||8,hybrid:!!d.hybrid,tier:newTier});
+        }
+        localStorage.setItem(saveKey(p.id),JSON.stringify(d));
+      }
     }catch(e){}
   }
   saveProfiles(profiles);
@@ -910,6 +926,7 @@ function spawnWeakNPC(){
   profiles.push(npc);
   const grid=buildNPCArmy(npc);
   const save={wave:npc.wave,gold:500+npc.wave*10,baseHp:BASE_MAX_HP,baseMaxHp:BASE_MAX_HP,
+    npcTier:0,element:npc.element,count:8,hybrid:false,
     potions:0,deathRays:0,ultraRays:0,
     bench:[],grid,
     stats:{wavesCleared:npc.wave-1,totalGold:0,totalMerges:0,bossesDefeated:0},
