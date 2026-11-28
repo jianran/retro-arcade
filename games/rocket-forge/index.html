@@ -283,6 +283,10 @@ body.flying #hint{display:none}
     <div class="funds">Funds <b id="funds">¤3,000</b></div>
     <div class="record">Cheapest flight to space: <b id="bestCostShort">—</b></div>
     <div id="palette" class="palette"></div>
+    <div id="secretBay" class="hidden">
+      <h2>🔬 Lab discoveries</h2>
+      <div id="secretPalette" class="palette"></div>
+    </div>
     <div class="btnrow">
       <button class="btn ghost" id="preset1">Preset: Hopper</button>
       <button class="btn ghost" id="preset2">Preset: Two-Stage</button>
@@ -2383,8 +2387,9 @@ function resolveExperiment(){
 /* ================= wiring ================= */
 function buildPalette(){
   const pal=$('palette');
-  pal.innerHTML='';
-  const mkCard=(t,secret)=>{
+  const spal=$('secretPalette');
+  pal.innerHTML='';spal.innerHTML='';
+  const mkCard=(t,secret,into)=>{
     const d=PARTS[t];
     const card=document.createElement('div');
     card.className='pcard';card.dataset.p=t;
@@ -2400,10 +2405,12 @@ function buildPalette(){
       Snd.tick();
       updateBuilderUI();
     });
-    pal.appendChild(card);
+    into.appendChild(card);
   };
-  for(const t of PALETTE_ORDER)mkCard(t,false);
-  for(const t of SECRET_ORDER)if(save.secretParts.includes(t))mkCard(t,true);
+  for(const t of PALETTE_ORDER)mkCard(t,false,pal);
+  // discovered secret parts live in their own 🔬 bay, not the parts list
+  for(const t of SECRET_ORDER)if(save.secretParts.includes(t))mkCard(t,true,spal);
+  $('secretBay').classList.toggle('hidden',!save.secretParts.length);
 }
 function setPreset(name){
   if(!PRESETS[name])return;
