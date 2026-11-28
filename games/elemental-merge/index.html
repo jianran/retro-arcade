@@ -457,6 +457,20 @@ function mkUnit(elmName, type, tier, recipeExtra) {
 function createBasic(elm) { return mkUnit(elm, EL[elm].name.toLowerCase(), 0, null); }
 
 function mergeResult(a, b) {
+  // Beyond the recipe chain (T9+), two identical max-rank units keep
+  // merging one tier at a time, all the way to T20.
+  if (a.unitType===b.unitType && a.tier>=9 && a.tier<TIER_MAX) {
+    const t=a.tier+1;
+    const unit=mkUnit(a.element, a.unitType, t, {
+      isHybrid: a.isHybrid, elements: a.elements, counters: a.counters,
+      color: a.color, emoji: a.emoji, shape: a.shape,
+    });
+    const hpPct = (a.hp/a.maxHp + b.hp/b.maxHp)/2;
+    unit.hp = Math.max(1, Math.floor(unit.maxHp * hpPct));
+    unit.xp = Math.floor((a.xp+b.xp)*0.5);
+    S.stats.totalMerges++;
+    return unit;
+  }
   const keys = [a.unitType, b.unitType].sort();
   const rkey = keys[0]+'|'+keys[1];
   let recipe = RECIPES[rkey];
@@ -486,6 +500,7 @@ function crossElementRecipe(a, b) {
 
 function canMerge(a, b) {
   if (!a || !b || a.id===b.id) return false;
+  if (a.unitType===b.unitType && a.tier>=9 && a.tier<TIER_MAX) return true;
   const keys = [a.unitType, b.unitType].sort();
   return !!RECIPES[keys[0]+'|'+keys[1]] || !!crossElementRecipe(a, b);
 }
