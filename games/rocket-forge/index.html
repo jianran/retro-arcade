@@ -2513,6 +2513,9 @@ function loop(now){
           el.textContent='IGNITION';
           if(!F.ignited){
             F.ignited=true;F.burstDone=false;
+            // clear the big countdown text once the engines light — the branch
+            // below never runs again after ignition, so it would stay on screen
+            setTimeout(()=>{ if(F.ignited&&!F.over)el.textContent=''; },900);
             msg('Liftoff!');
             if(F.parts.includes('nose'))msg('Clean aerodynamics — drag reduced');
           }
