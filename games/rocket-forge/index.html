@@ -2266,6 +2266,7 @@ function pressCrew(){
   updateUseLabel('crewLabel','crewUses','The galley is closed for this flight');
 }
 /* generic in-flight activities for the non-lab pods */
+const ACT_MAX={shield:1};   // the heat shield can only be re-sealed once per flight
 const ACTS={
   rcs:    {label:'⛽ Siphon to RCS',           empty:'The RCS reserve is full for this flight'},
   cool:   {label:'❄️ Vent coolant',            empty:'The radiators are clean for this flight'},
@@ -2287,13 +2288,15 @@ function activityFor(t){
 }
 function updateActLabel(cls){
   const el=$('podLabel');if(!el)return;
-  const left=LAB_USES_MAX-((flight.actUses&&flight.actUses[cls])||0);
+  const max=ACT_MAX[cls]||LAB_USES_MAX;
+  const left=max-((flight.actUses&&flight.actUses[cls])||0);
   el.textContent=left>0?(left+' use'+(left===1?'':'s')+' left this flight'):ACTS[cls].empty;
 }
 function pressActivity(cls){
   const F=flight;
+  const max=ACT_MAX[cls]||LAB_USES_MAX;
   const uses=(F.actUses&&F.actUses[cls])||0;
-  if(uses>=LAB_USES_MAX){$('podResult').textContent=ACTS[cls].empty;return;}
+  if(uses>=max){$('podResult').textContent=ACTS[cls].empty;return;}
   F.actUses=F.actUses||{};F.actUses[cls]=uses+1;
   let text='';
   switch(cls){
