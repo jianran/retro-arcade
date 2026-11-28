@@ -230,8 +230,9 @@ canvas{display:block;width:100%;height:100%;min-height:320px;}
 const GRID_ROWS = 4, GRID_COLS = 5, BENCH_MAX = 6, BASE_MAX_HP = 100;
 const COUNTER_DMG = 2.0;   // Bonus damage multiplier for counters
 const ATK_RANGE = 4;       // Grid cells ahead a unit can attack
-const TIER_HP = [1, 1.5, 2.2, 3.2, 4.5, 6.5, 9.0, 13, 18, 25];
-const TIER_ATK = [1, 1.4, 2.0, 2.8, 4.0, 5.5, 7.5, 10, 14, 20];
+const TIER_HP = [1, 1.5, 2.2, 3.2, 4.5, 6.5, 9.0, 13, 18, 25, 34, 46, 62, 84, 113, 152, 205, 277, 374, 505, 682];
+const TIER_ATK = [1, 1.4, 2.0, 2.8, 4.0, 5.5, 7.5, 10, 14, 20, 27, 37, 50, 68, 92, 124, 168, 227, 307, 415, 560];
+const TIER_MAX = 20;   // max rank is T20
 const BUY_COST_T1 = 50;
 const SELL_PCT = 0.5;
 
@@ -430,7 +431,7 @@ const S = {
 // ─── UNIT FACTORY ───────────────────────────────────────────
 function mkUnit(elmName, type, tier, recipeExtra) {
   const e = EL[elmName] || EL.fire;
-  const t = Math.min(tier,9);
+  const t = Math.min(tier,TIER_MAX);
   let obj = {
     id:nuid(), element:elmName, elements:[elmName], unitType:type, tier:t,
     name:type.charAt(0).toUpperCase()+type.slice(1),
@@ -496,7 +497,7 @@ function countersElm(unit, elm) {
 function getUnitCounters(u) {
   return u.counters || [];
 }
-function sellVal(u) { return Math.floor(BUY_COST_T1 * TIER_HP[Math.min(u.tier,9)] * SELL_PCT); }
+function sellVal(u) { return Math.floor(BUY_COST_T1 * TIER_HP[Math.min(u.tier,TIER_MAX)] * SELL_PCT); }
 function uColor(u) { return u.color || EL[u.element]?.color || '#888'; }
 function uEmoji(u) { return u.emoji || EL[u.element]?.emoji || '?'; }
 function uShape(u) { return u.isHybrid ? 'star' : (EL[u.element]?.shape || 'circle'); }
@@ -543,7 +544,7 @@ function genWave(n) {
 }
 
 function spawnEnemy(elm,tier,scale) {
-  const e=EL[elm]; const t=Math.min(tier,9);
+  const e=EL[elm]; const t=Math.min(tier,TIER_MAX);
   // Enemies are ~65% as strong as player units of same tier
   const weak=0.65;
   return {
@@ -833,6 +834,9 @@ function buildNPCArmy(npc){
           if(chain&&chain[t+1]){
             const recipe=RECIPES[[chain[t],chain[t]].sort().join('|')];
             if(recipe)unit=mkUnit(elm,recipe.name.toLowerCase(),recipe.tier,recipe);
+          }else{
+            // beyond the named chain: keep the name, scale the stats to the tier
+            unit=mkUnit(elm,unit.unitType,t+1,null);
           }
         }
       }
@@ -874,9 +878,9 @@ const NPC_MAX=30;            // cap on generated NPCs so the list stays sane
 const WEAK_GEN_MAX=12;       // when the weakest NPC passes this wave, spawn a fresh weak one
 
 /* army tier grows with the NPC's rank: a wave-200 veteran fields
-   tier-9 units, not the tier-0 rookies they started with */
+   tier-6 units, and truly ancient NPCs reach the T20 ceiling */
 function npcTierForWave(w){
-  return Math.min(9, w<10?0: w<20?1: w<35?2: w<60?3: w<100?4: w<160?5: 6+Math.floor((w-160)/80));
+  return Math.min(TIER_MAX, w<10?0: w<20?1: w<35?2: w<60?3: w<100?4: w<160?5: 6+Math.floor((w-160)/50));
 }
 function npcLevelUpAll(ranks){
   if(ranks<=0)return;
@@ -2337,7 +2341,7 @@ function showUnitInfo(u){
       <p>🛡️ Element: <b>${u.elements.map(e=>EL[e].name).join(' + ')}</b> ${u.isHybrid?'(Hybrid)':''}</p>
       <p>🎯 Counters: <b>${counters.map(c=>EL[c]?.name||c).join(', ')}</b> (2× damage)</p>
       ${ab?`<p>✨ Special: <b>${ab.icon} ${ab.name}</b> — ${ab.desc} (CD: ${(ab.cd*Math.max(0.35,1-u.tier*0.07)).toFixed(1)}s)</p>`:''}
-      <p>⭐ XP: ${u.xp} | Tier ${u.tier+1}/10</p>
+      <p>⭐ XP: ${u.xp} | Tier ${u.tier+1}/21</p>
       ${u.shielded?'<p>🛡️ Shielded — next hit blocked!</p>':''}
       <p style="text-align:center;color:var(--text-dim);font-size:10px;">Click anywhere to close</p>
     </div></div>`;
