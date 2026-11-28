@@ -1437,6 +1437,23 @@ function spawnHazard(kind,aimed,big){
       msg('⚠ Space junk on radar','x');
       break;
   }
+  // Aimed hazards fly a collision course: they lead the rocket's climb rate
+  // so the crossing happens at the altitude the rocket will actually be at.
+  if(h.hit){
+    const lead=F.vel||0;
+    switch(kind){
+      case 'bird':
+        h.y=F.alt+lead*3+(Math.random()-0.5)*40;break;
+      case 'rocket':
+        h.y=F.alt+lead*3+(Math.random()-0.5)*60;h.vx=-160-Math.random()*60;h.vy=0;break;
+      case 'storm':
+        h.y=F.alt+(Math.random()-0.5)*30;h.vx=(h.x>F.x?-40:40);break;   // drifts into the rocket's path
+      case 'meteor':
+        h.y=F.alt+lead*1.2+(Math.random()-0.5)*25;h.vy=(Math.random()-0.5)*10;h.vx=-600-Math.random()*300;break;
+      case 'junk':
+        h.y=F.alt+lead*1.7+(Math.random()-0.5)*35;h.vy=(Math.random()-0.5)*5;break;
+    }
+  }
   F.hazards.push(h);
 }
 function spawnTrouble(){
