@@ -1116,7 +1116,7 @@ function initFlight(types){
   F.shield=F.shieldMax; // ablative protection only if the part is mounted
   F.rcsMax=Math.round((80+F.parts.filter(t=>t==='rcsTank').length*40+F.parts.filter(t=>t==='probe').length*200+F.parts.filter(t=>t==='rcsXL').length*90)*(hasUp('rcs20')?1.2:1));
   F.rcs=F.rcsMax; // capsule reserve + RCS tanks
-  F.sciBonus=0;F.skippedMissions=0;F.labUses=0;F.cargoUses=0;F.obsUses=0;F.crewUses=0;
+  F.sciBonus=0;F.skippedMissions=0;F.labUses=0;F.cargoUses=0;F.obsUses=0;F.crewUses=0;F.actUses={};
   F.troubleDue=Math.random()<0.85;F.troubleAt=12+Math.random()*28; // big scripted threat on ~85% of flights, early
   F.recordAtLaunch=save.record;F.brokeRecord=false;F.recordBonus=0;
   $('shieldBar').style.width='100%';
@@ -2097,6 +2097,7 @@ let podType=null,podWarpPrev=null,expRunning=false;
 function openPod(t){
   // pods are only usable in flight — the crew can leave their posts mid-mission
   if(phase!=='flight')return;
+  if(flight.paused){msg('Cannot enter a pod while paused');return;}
   const d=PARTS[t];if(!d)return;
   podType=t;
   if(t==='science'){
@@ -2109,6 +2110,7 @@ function openPod(t){
 }
 function openPodPicker(){
   if(phase!=='flight')return;
+  if(flight.paused){msg('Cannot enter a pod while paused');return;}
   const parts=[...new Set(flight.parts)];
   if(!parts.length){msg('No parts on this rocket');return;}
   podType=null;
@@ -2189,11 +2191,14 @@ function renderPod(){
   }else{
     $('podSub').textContent='A quiet moment inside the '+d.n.toLowerCase()+'.';
     const stat=d.stat||(d.t?fmt(d.t/1000)+' kN':d.f?fmt(d.f)+' kg':d.i?d.i+' s ISP':'')||'—';
+    const act=activityFor(t);
     body='<p>'+d.desc+'</p>'+
       '<p style="font-size:12px;color:var(--muted)">Cost ¤'+partCost(d.c)+' · Mass '+fmt(d.m)+' kg · '+stat+'</p>'+
+      (act?'<button class="podbtn primary" id="btnAct">'+ACTS[act].label+'</button><div class="podlabel" id="podLabel"></div><div id="podResult"></div>':'')+
       '<p class="flavor" id="podFlavor">'+FLAVOR[t]+'</p>'+
       '<button class="podbtn" id="btnPoke">🔍 Poke around</button>';
     $('podBody').innerHTML=body;
+    if(act){$('btnAct').addEventListener('click',()=>pressActivity(act));updateActLabel(act);}
     $('btnPoke').addEventListener('click',()=>{
       Snd.tick();
       const facts=Object.values(FLAVOR).filter(f=>f!==FLAVOR[t]);
@@ -2238,6 +2243,73 @@ function pressCrew(){
   }
   $('podResult').textContent=text;msg(text);
   updateUseLabel('crewLabel','crewUses','The galley is closed for this flight');
+}
+/* generic in-flight activities for the non-lab pods */
+const ACTS={
+  rcs:    {label:'⛽ Siphon to RCS',           empty:'The RCS reserve is full for this flight'},
+  cool:   {label:'❄️ Vent coolant',            empty:'The radiators are clean for this flight'},
+  shield: {label:'🛡️ Re-seal the ablative layer',empty:'The shield is already at its best this flight'},
+  hull:   {label:'🔧 Tighten & reinforce',     empty:'Nothing left to tighten this flight'},
+  cargoXL:{label:'📦 Break open a container',  empty:'All containers are open for this flight'},
+  lab:    {label:'🧫 Analyze a sample',        empty:'No more samples this flight'},
+  antenna:{label:'📡 Transmit telemetry',      empty:'Nothing left to transmit this flight'},
+};
+function activityFor(t){
+  if(['tankS','tankM','tankL','tankXL','ultralight','rcsTank','rcsXL','probe','gridFin','fin'].includes(t))return 'rcs';
+  if(['engineS','engineM','engineL','titan','srb','ionDrive','nuke','aerospike','ramjet','methalox','orion'].includes(t))return 'cool';
+  if(t==='shield'||t==='shieldH')return 'shield';
+  if(t==='nose'||t==='decoupler'||t==='separator')return 'hull';
+  if(t==='cargoXL')return 'cargoXL';
+  if(t==='lab')return 'lab';
+  if(t==='antenna')return 'antenna';
+  return null;
+}
+function updateActLabel(cls){
+  const el=$('podLabel');if(!el)return;
+  const left=LAB_USES_MAX-((flight.actUses&&flight.actUses[cls])||0);
+  el.textContent=left>0?(left+' use'+(left===1?'':'s')+' left this flight'):ACTS[cls].empty;
+}
+function pressActivity(cls){
+  const F=flight;
+  const uses=(F.actUses&&F.actUses[cls])||0;
+  if(uses>=LAB_USES_MAX){$('podResult').textContent=ACTS[cls].empty;return;}
+  F.actUses=F.actUses||{};F.actUses[cls]=uses+1;
+  let text='';
+  switch(cls){
+    case 'rcs':
+      F.rcs=Math.min(F.rcsMax,F.rcs+15);
+      text='⛽ Siphoned propellant into RCS: +15 ('+Math.round(F.rcs)+' / '+Math.round(F.rcsMax)+')';Snd.chime();
+      break;
+    case 'cool':
+      F.temp=Math.max(20,F.temp-30);
+      text='❄️ Coolant vented: temperature now '+Math.round(F.temp)+' °C';Snd.chime();
+      break;
+    case 'shield':
+      F.shield=Math.min(F.shieldMax,F.shield+20);
+      text='🛡️ Ablative layer re-sealed: shield +20 ('+Math.round(F.shield)+' / '+Math.round(F.shieldMax)+')';Snd.chime();
+      break;
+    case 'hull':
+      if(F.hull>=100){text='🔧 Everything is already tight as a drum.';Snd.tick();}
+      else{F.hull=Math.min(100,F.hull+5);text='🔧 Reinforced the stack: hull +5 ('+Math.ceil(F.hull)+'%)';Snd.chime();}
+      break;
+    case 'cargoXL':{
+      const roll=Math.random();
+      if(roll<0.1){text='📦 A container of packing peanuts. Very secure.';Snd.beep(90,0.25,'triangle',0.08);}
+      else if(roll<0.8){const v=200+Math.floor(Math.random()*101);save.funds+=v;text='📦 Heavy freight found: +¤'+v+'!';Snd.chime();}
+      else{save.funds+=600;text='📦 A sealed pallet of electronics: +¤600!';Snd.chime();}
+      saveState();updateFundsUI();
+      break;}
+    case 'lab':
+      save.funds+=200;saveState();updateFundsUI();
+      text='🧫 Sample analyzed: +¤200';Snd.chime();
+      break;
+    case 'antenna':
+      save.funds+=150;saveState();updateFundsUI();
+      text='📡 Telemetry sold: +¤150';Snd.chime();
+      break;
+  }
+  $('podResult').textContent=text;msg(text);
+  updateActLabel(cls);
 }
 function renderFindings(){
   const f=$('podFindings');if(!f)return;
