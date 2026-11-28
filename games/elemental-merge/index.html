@@ -1936,7 +1936,7 @@ document.getElementById('btn-mute-small').addEventListener('click',()=>{muted=!m
 document.getElementById('btn-help').addEventListener('click',showTutorial);
 document.getElementById('btn-restart').addEventListener('click',()=>{restartGame();});
 document.getElementById('btn-speed').addEventListener('click',()=>{
-  const sp=[1,2,4],lb=['⏩ 1x','⏩ 2x','⏩ 4x'];
+  const sp=[1,2,4,100],lb=['⏩ 1x','⏩ 2x','⏩ 4x','⏩ 100x'];
   const i=(sp.indexOf(S.combatSpeed)+1)%sp.length;
   S.combatSpeed=sp[i];document.getElementById('btn-speed').textContent=lb[i];
 });
@@ -2026,7 +2026,8 @@ function updateUI(){
 // ─── COMBAT ─────────────────────────────────────────────────
 function updCombat(dt){
   if(S.phase!=='combat')return;
-  const edt=dt*S.combatSpeed;S.combatTime+=edt;
+  const edt=Math.min(dt*S.combatSpeed,2);   // 100x still advances at most 2s per frame
+  S.combatTime+=edt;
   const gu=gridUnits(); // Snapshot of player units for this frame
   // Duel mode has its own combat logic below
   if(!S.duelMode){
