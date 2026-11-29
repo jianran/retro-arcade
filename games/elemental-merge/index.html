@@ -163,6 +163,7 @@ canvas{display:block;width:100%;height:100%;min-height:320px;}
     <button id="btn-duel" title="Duel another player" style="font-size:13px;">⚔️</button>
     <button id="btn-theme" title="Change theme" style="font-size:13px;">🎨</button>
     <button id="btn-leaderboard" title="Leaderboard" style="font-size:13px;">🏆</button>
+    <button id="btn-armory" title="Armory — buy armor" style="font-size:13px;">🛡️</button>
   </div>
   <button id="btn-exit-duel" onclick="exitDuel()" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:90;padding:10px 22px;border:1px solid #ff6666;background:rgba(0,0,0,.65);color:#ff8888;border-radius:10px;cursor:pointer;font-size:14px;font-weight:700;">✕ Exit duel</button>
   <div id="main-area">
@@ -426,6 +427,7 @@ const S = {
   flyCoins:[],
   stats:{wavesCleared:0,totalGold:0,totalMerges:0,bossesDefeated:0},
   achievements:[], _sellMode:false,
+  baseArmor:0, armorElm:{water:0,fire:0,stone:0,air:0},
 };
 
 // ─── UNIT FACTORY ───────────────────────────────────────────
@@ -772,6 +774,7 @@ function saveGame(){
   try{
     const d={wave:S.wave,gold:S.gold,baseHp:S.baseHp,baseMaxHp:S.baseMaxHp,
       potions:S.potions||0,deathRays:S.deathRays||0,ultraRays:S.ultraRays||0,
+      baseArmor:S.baseArmor||0,armorElm:S.armorElm,
       bench:S.bench.map(ser),grid:S.grid.map(r=>r.map(u=>u?ser(u):null)),
       stats:S.stats,achievements:S.achievements,uid};
     localStorage.setItem(saveKey(activeProfile.id),JSON.stringify(d));
@@ -783,6 +786,8 @@ function loadGame(profileId){
     const r=localStorage.getItem(saveKey(profileId));if(!r)return false;
     const d=JSON.parse(r);S.wave=d.wave;S.gold=d.gold;S.baseHp=d.baseHp;S.baseMaxHp=d.baseMaxHp||BASE_MAX_HP;
     S.potions=d.potions||0;S.deathRays=d.deathRays||0;S.ultraRays=d.ultraRays||0;
+    S.baseArmor=d.baseArmor||0;
+    S.armorElm=Object.assign({water:0,fire:0,stone:0,air:0},d.armorElm||{});
     S.stats=d.stats;S.achievements=d.achievements||[];uid=d.uid||0;
     S.bench=d.bench.map(x=>deser(x));
     for(let r=0;r<GRID_ROWS;r++)for(let c=0;c<GRID_COLS;c++)S.grid[r][c]=d.grid?.[r]?.[c]?deser(d.grid[r][c],r,c):null;
@@ -894,6 +899,47 @@ const NPC_CLOCK_KEY='elem_merge_npc_clock';
 const NPC_MAX=30;            // cap on generated NPCs so the list stays sane
 const WEAK_GEN_MAX=12;       // when the weakest NPC passes this wave, spawn a fresh weak one
 
+/* armor: -10% damage per level (base + per element) */
+function unitArmorMult(u){const al=(S.armorElm&&S.armorElm[u.element])||0;return al>0?(1-0.1*al):1;}
+function baseArmorMult(){return 1-0.1*(S.baseArmor||0);}
+/* ─── ARMORY SHOP ──────────────────────────────────────────── */
+const BASE_ARMOR_COST=[300,800,1500,2500,4000];
+const ELM_ARMOR_COST=[200,600,1200];
+function showArmory(){
+  const bal=S.armorElm||{};
+  const bl=S.baseArmor||0;
+  let html='<h2>🛡️ Armory</h2><p style="font-size:12px;">Armor cuts incoming damage by 10% per level.</p>';
+  html+='<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;margin:6px 0;background:rgba(255,255,255,.05);border-radius:8px;">'+
+    '<span style="font-weight:600;">🏰 Base Armor · Lv '+bl+'/5</span>'+
+    (bl<5?'<button class="primary" onclick="buyBaseArmor()">¤'+BASE_ARMOR_COST[bl]+'</button>':'<span style="color:#4ade80;">MAX</span>')+'</div>';
+  for(const e of ['water','fire','stone','air']){
+    const l=bal[e]||0;
+    html+='<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;margin:6px 0;background:rgba(255,255,255,.05);border-radius:8px;">'+
+      '<span style="font-weight:600;">'+EL[e].emoji+' '+EL[e].name+' Armor · Lv '+l+'/3</span>'+
+      (l<3?'<button class="primary" onclick="buyElmArmor(\''+e+'\')">¤'+ELM_ARMOR_COST[l]+'</button>':'<span style="color:#4ade80;">MAX</span>')+'</div>';
+  }
+  html+='<p style="font-size:11px;color:var(--text-dim);">Funds: ¤'+S.gold+'</p>'+
+    '<button onclick="hideOverlay()" style="margin-top:8px;padding:8px 20px;border:1px solid #666;background:transparent;color:#aaa;border-radius:6px;cursor:pointer;">Close</button>';
+  document.getElementById('overlay-container').innerHTML=
+    '<div class="overlay" onclick="hideOverlay()"><div class="overlay-box" style="max-width:420px;" onclick="event.stopPropagation()">'+html+'</div></div>';
+}
+function buyBaseArmor(){
+  const l=S.baseArmor||0;
+  if(l>=5)return;
+  if(S.gold<BASE_ARMOR_COST[l]){toast('Not enough gold');return;}
+  S.gold-=BASE_ARMOR_COST[l];S.baseArmor=l+1;
+  sfx('buy');saveGame();updateUI();showArmory();
+  toast('🏰 Base Armor Lv '+S.baseArmor+'!');
+}
+function buyElmArmor(e){
+  if(!S.armorElm)S.armorElm={water:0,fire:0,stone:0,air:0};
+  const l=S.armorElm[e]||0;
+  if(l>=3)return;
+  if(S.gold<ELM_ARMOR_COST[l]){toast('Not enough gold');return;}
+  S.gold-=ELM_ARMOR_COST[l];S.armorElm[e]=l+1;
+  sfx('buy');saveGame();updateUI();showArmory();
+  toast(EL[e].emoji+' '+EL[e].name+' Armor Lv '+S.armorElm[e]+'!');
+}
 /* army tier grows with the NPC's rank: a wave-200 veteran fields
    tier-6 units, and truly ancient NPCs reach the T20 ceiling */
 function npcTierForWave(w){
@@ -2050,7 +2096,7 @@ function updCombat(dt){
   for(const e of S.enemies){
     if(e.hp<=0)continue;
     e.x+=50*(CS/80)*edt*(e.isBoss?.5:1);
-    if(cW-e.x<=70){const dmg=e.isBoss?Math.floor(e.atk*.5):Math.floor(e.atk*.3);S.baseHp-=dmg;dmgNum(35,gOY+e.row*CS+CS/2,dmg,e.isBoss);pSpawn(35,gOY+e.row*CS+CS/2,'#ff4444',e.isBoss?15:6);shake(e.isBoss?8:3,.3);sfx('hit');e.hp=0;
+    if(cW-e.x<=70){const raw=e.isBoss?Math.floor(e.atk*.5):Math.floor(e.atk*.3);const dmg=Math.max(1,Math.floor(raw*baseArmorMult()));S.baseHp-=dmg;dmgNum(35,gOY+e.row*CS+CS/2,dmg,e.isBoss);pSpawn(35,gOY+e.row*CS+CS/2,'#ff4444',e.isBoss?15:6);shake(e.isBoss?8:3,.3);sfx('hit');e.hp=0;
       if(S.baseHp<=0){S.baseHp=0;endCombat(false);return;}}
   }
   // Player attacks
@@ -2127,7 +2173,7 @@ function updCombat(dt){
           let dmg=ou.atk;if(EL[ou.element]?.counters?.includes(best.element))dmg=Math.floor(dmg*COUNTER_DMG);
           const ux=gOX+best.gridCol*CS+CS/2,uy=gOY+best.gridRow*CS+CS/2;
           if(best.shielded){best.shielded=false;S.damageNumbers.push({x:ux,y:uy-20,text:'🛡️ BLOCKED!',life:.8,max:.8,color:'#ccaa44',size:13});pSpawn(ux,uy,'#ccaa44',8);}
-          else{best.hp-=dmg;dmgNum(ux,uy-10,dmg);}
+          else{dmg=Math.max(1,Math.floor(dmg*unitArmorMult(best)));best.hp-=dmg;dmgNum(ux,uy-10,dmg);}
           atkLine(ox,oy,ux,uy,'#ff4444');
           if(best.hp<=0){best.hp=0;pSpawn(ux,uy,uColor(best),8);S.fallenUnits.push({unit:best,row:best.gridRow,col:best.gridCol});S.grid[best.gridRow][best.gridCol]=null;best.gridRow=best.gridCol=-1;}
           ou.attackCooldown=ou.speed;
@@ -2219,7 +2265,7 @@ function updCombat(dt){
         let dmg=e.atk;if(EL[e.element]?.counters?.includes(best.element))dmg=Math.floor(dmg*COUNTER_DMG);
         // Shield blocks all damage
         if(best.shielded){best.shielded=false;dmg=0;dmgNum(ux,uy-10,0);S.damageNumbers.push({x:ux,y:uy-20,text:'🛡️ BLOCKED!',life:.8,max:.8,color:'#ccaa44',size:13});pSpawn(ux,uy,'#ccaa44',8);}
-        else{best.hp-=dmg;dmgNum(ux,uy-10,dmg);}
+        else{dmg=Math.max(1,Math.floor(dmg*unitArmorMult(best)));best.hp-=dmg;dmgNum(ux,uy-10,dmg);}
         atkLine(ex,gOY+e.row*CS+CS/2,ux,uy,'#ff4444');
         if(best.hp<=0){best.hp=0;pSpawn(ux,uy,uColor(best),8);S.fallenUnits.push({unit:best,row:best.gridRow,col:best.gridCol});S.grid[best.gridRow][best.gridCol]=null;best.gridRow=best.gridCol=-1;}
         e.attackCooldown=e.speed;
@@ -2361,6 +2407,7 @@ function showUnitInfo(u){
       <p>🎯 Counters: <b>${counters.map(c=>EL[c]?.name||c).join(', ')}</b> (2× damage)</p>
       ${ab?`<p>✨ Special: <b>${ab.icon} ${ab.name}</b> — ${ab.desc} (CD: ${(ab.cd*Math.max(0.35,1-u.tier*0.07)).toFixed(1)}s)</p>`:''}
       <p>⭐ XP: ${u.xp} | Tier ${Math.min(u.tier+1,20)}/20</p>
+      ${(S.armorElm&&S.armorElm[u.element])?'<p>🛡️ Armor: -'+10*(S.armorElm[u.element])+'% damage taken</p>':''}
       ${u.shielded?'<p>🛡️ Shielded — next hit blocked!</p>':''}
       <p style="text-align:center;color:var(--text-dim);font-size:10px;">Click anywhere to close</p>
     </div></div>`;
@@ -2403,6 +2450,7 @@ document.getElementById('btn-theme').addEventListener('click',showThemePicker);
 document.getElementById('btn-leaderboard').addEventListener('click',()=>{
   showLeaderboard();
 });
+document.getElementById('btn-armory').addEventListener('click',showArmory);
 
 init();
 // ─── OFFLINE DETECTION ──────────────────────────────────────
