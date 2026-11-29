@@ -2535,13 +2535,19 @@ function wifiWire(dc){
     wifi.connected = true;
     wifiStatus('Connected! Waiting for the duel to start…');
     try { dc.send(JSON.stringify({ t: 'hello', id: wifi.myId, lvl: levelMult(wifi.myId), name: CHARS[wifi.myId].name })); } catch (e) {}
+    // the guest streams inputs (keys + touch joystick); the host streams snapshots
+    clearInterval(wifi.inTimer);
+    wifi.inTimer = setInterval(() => {
+      if (wifi.dc && wifi.dc.readyState === 'open'){
+        try {
+          wifi.dc.send(JSON.stringify({
+            t: 'in', k: keys,
+            joy: touchJoy && touchJoy.p1 ? { mx: touchJoy.p1.mx, my: touchJoy.p1.my } : { mx: 0, my: 0 },
+          }));
+        } catch (e) {}
+      }
+    }, 50);
     if (wifi.isHost){
-      clearInterval(wifi.inTimer);
-      wifi.inTimer = setInterval(() => {
-        if (wifi.dc && wifi.dc.readyState === 'open'){
-          try { wifi.dc.send(JSON.stringify({ t: 'in', k: keys })); } catch (e) {}
-        }
-      }, 50);
       clearInterval(wifi.snapTimer);
       wifi.snapTimer = setInterval(wifiSendSnap, 50);
     }
@@ -2560,6 +2566,7 @@ function wifiWire(dc){
       startWifiDuel();
     } else if (m.t === 'in' && wifi.isHost){
       wifi.remoteKeys = m.k || {};
+      wifi.remoteJoy = m.joy || null;
     } else if (m.t === 'cast' && wifi.isHost){
       wifi.remoteCast = true;
     } else if (m.t === 'snap' && !wifi.isHost){
@@ -2646,6 +2653,9 @@ function updateRemotePlayer(f, dt){
   if (f.stun <= 0 && f.dashT <= 0){
     if (k['ArrowLeft']) mx -= 1; if (k['ArrowRight']) mx += 1;
     if (k['ArrowUp']) my -= 1; if (k['ArrowDown']) my += 1;
+    // touch joystick (iPad and phones — no keyboard keys exist there)
+    const j = wifi.remoteJoy;
+    if (j){ mx += j.mx || 0; my += j.my || 0; }
     if (mx || my){
       const len = Math.hypot(mx, my);
       mx /= len; my /= len;
