@@ -1555,134 +1555,123 @@ function render(){
   // Time for animations
   const t=S.combatTime||performance.now()/1000;
   // Theme-based background
-  const theme=S.theme||'default';
+  const theme=S.theme||'aurora';
   const darkCell1='#151d2e',darkCell2='#1a2535',darkEdge1='#0d1117',darkEdge2='#111827';
   let cell1=darkCell1,cell2=darkCell2,edge1=darkEdge1,edge2=darkEdge2;
   let gridColor='#1a3050',baseFill='#1a3a1a',baseStroke='#44aa44';
-
-  if(theme==='crazy67'){
-    // Psychedelic cycling background
-    const hue=(t*60)%360;
-    ctx.fillStyle=`hsl(${hue},80%,8%)`;ctx.fillRect(0,0,cW,cH);
-    // Rainbow 67s everywhere
-    for(let i=0;i<70;i++){
-      const sx=((i*137+53)%cW),sy=((i*251+17+t*50)%cH);
-      ctx.fillStyle=`hsla(${(i*37+t*20)%360},100%,60%,0.18)`;
-      ctx.font=`bold ${14+(i%20)}px system-ui`;ctx.fillText('67',sx,sy);
+  if(theme==='ocean'){
+    // Deep ocean: light shafts, rising bubbles
+    const g=ctx.createLinearGradient(0,0,0,cH);
+    g.addColorStop(0,'#03182e');g.addColorStop(0.6,'#05304d');g.addColorStop(1,'#010b16');
+    ctx.fillStyle=g;ctx.fillRect(0,0,cW,cH);
+    for(let i=0;i<4;i++){
+      const bx=((i*271+83)%cW);
+      ctx.globalAlpha=0.06+Math.sin(t*0.7+i)*0.02;
+      ctx.fillStyle='#7fd4ff';
+      ctx.beginPath();ctx.moveTo(bx,0);ctx.lineTo(bx+46+Math.sin(t*0.5+i)*14,cH);ctx.lineTo(bx+120,cH);ctx.lineTo(bx+52,0);ctx.closePath();ctx.fill();
     }
+    ctx.globalAlpha=1;
+    for(let i=0;i<26;i++){
+      const bx=((i*167+29)%cW);
+      const by=cH-((i*53+t*(14+i%9))%(cH+40));
+      const br=2+(i%5);
+      ctx.globalAlpha=0.12+((i*7)%10)/45;
+      ctx.strokeStyle='#9fd8ff';ctx.lineWidth=1;
+      ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+    cell1='#0a3550';cell2='#0d3f60';edge1='#052033';edge2='#072a42';
+    gridColor='#2ea8ff';baseFill='#083a55';baseStroke='#4fd0ff';
+  }else if(theme==='desert'){
+    // Dune sunset: gradient dusk, sun, dunes, stars
+    const g=ctx.createLinearGradient(0,0,0,cH);
+    g.addColorStop(0,'#2a1a4a');g.addColorStop(0.45,'#8a3a4a');g.addColorStop(0.8,'#e8864a');g.addColorStop(1,'#f5c06a');
+    ctx.fillStyle=g;ctx.fillRect(0,0,cW,cH);
     for(let i=0;i<40;i++){
-      const sx=((i*173+97)%cW),sy=((i*311+73-t*35)%cH);
-      ctx.fillStyle=`hsla(${(i*53+t*30)%360},100%,70%,0.12)`;
-      ctx.font=`bold ${10+(i%16)}px system-ui`;ctx.fillText('67',sx,sy);
+      const sx=(i*193+37)%cW, sy=(i*131+11)%(cH*0.4);
+      const tw=0.25+Math.abs(Math.sin(t*1.2+i))*0.5;
+      ctx.fillStyle=`rgba(255,255,255,${tw*0.55})`;
+      ctx.fillRect(sx,sy,1.6,1.6);
     }
-    // Pulsing big 67 in center
-    ctx.fillStyle=`hsla(${(t*40)%360},100%,50%,${0.08+Math.sin(t*2)*0.04})`;
-    ctx.font='bold 80px system-ui';ctx.textAlign='center';
-    ctx.fillText('67',cW/2,cH/2);ctx.textAlign='start';
-    ctx.globalAlpha=1;
-    cell1='#2a1050';cell2='#1a0840';edge1='#100030';edge2='#180838';
-    gridColor='#ff00ff';baseFill='#330066';baseStroke='#ff00ff';
-  }else if(theme==='roblox'){
-    // Blocky Roblox world
-    const skyGrad=ctx.createLinearGradient(0,0,0,cH);
-    skyGrad.addColorStop(0,'#1a2a4a');skyGrad.addColorStop(0.6,'#2a3a5a');skyGrad.addColorStop(1,'#0a1a2a');
-    ctx.fillStyle=skyGrad;ctx.fillRect(0,0,cW,cH);
-    // Blocky checkered floor
-    for(let r=0;r<cH;r+=35){for(let c=0;c<cW;c+=35){
-      ctx.fillStyle=(Math.floor(r/35)+Math.floor(c/35))%2===0?'#1f2f4f':'#253555';
-      ctx.fillRect(c,r,35,35);
-      ctx.strokeStyle='#0a1525';ctx.lineWidth=1;ctx.strokeRect(c,r,35,35);
-    }}
-    // Giant ROBLOX in background
-    ctx.fillStyle='rgba(255,255,255,0.04)';ctx.font='bold 90px system-ui';ctx.textAlign='center';
-    ctx.fillText('ROBLOX',cW/2,cH-40);ctx.textAlign='start';
-    // ⧇ symbols everywhere
-    for(let i=0;i<35;i++){
-      const sx=((i*197+31)%cW),sy=((i*277+11+t*25)%cH);
-      ctx.fillStyle=`rgba(255,30,30,${0.08+Math.sin(i+t)*0.04})`;
-      ctx.font=`bold ${20+(i%20)}px system-ui`;ctx.fillText('⧇',sx,sy);
+    ctx.fillStyle='#ffdf80';ctx.shadowColor='#ffb84a';ctx.shadowBlur=40;
+    ctx.beginPath();ctx.arc(cW*0.78,cH*0.42,26,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+    for(let d=0;d<3;d++){
+      const baseY=cH*(0.72+d*0.13);
+      ctx.fillStyle=['#c07840','#9a5c32','#6e3d24'][d];
+      ctx.beginPath();ctx.moveTo(0,baseY+18);
+      for(let x=0;x<=cW;x+=24)ctx.lineTo(x,baseY+Math.sin(x*0.011+d*2.1+t*0.15)*14+Math.sin(x*0.005+d)*8);
+      ctx.lineTo(cW,cH);ctx.lineTo(0,cH);ctx.closePath();ctx.fill();
     }
-    for(let i=0;i<25;i++){
-      const sx=((i*233+67)%cW),sy=((i*337+43-t*18)%cH);
-      ctx.fillStyle=`rgba(255,255,255,${0.05+Math.cos(i+t)*0.03})`;
-      ctx.font=`bold ${14+(i%14)}px system-ui`;ctx.fillText('⧇',sx,sy);
+    cell1='#7a4a2a';cell2='#8a5632';edge1='#5e3a1e';edge2='#6e4424';
+    gridColor='#ffc060';baseFill='#6e3d24';baseStroke='#ffa040';
+  }else if(theme==='cyber'){
+    // Cyber grid: dark floor, neon perspective lines, scanlines
+    ctx.fillStyle='#05060f';ctx.fillRect(0,0,cW,cH);
+    const hz=cH*0.68;
+    ctx.strokeStyle='rgba(255,47,160,.5)';ctx.lineWidth=1;
+    for(let i=-20;i<=20;i++){
+      ctx.beginPath();ctx.moveTo(cW/2+i*38,0);ctx.lineTo(cW/2+i*220,hz);ctx.lineTo(cW/2+i*420,cH);ctx.stroke();
     }
-    // Thick Roblox-style red border
-    ctx.strokeStyle='#ff2222';ctx.lineWidth=4;ctx.globalAlpha=0.5;
-    ctx.strokeRect(4,4,cW-8,cH-8);
-    ctx.strokeStyle='#ffffff';ctx.lineWidth=1;ctx.globalAlpha=0.2;
-    ctx.strokeRect(8,8,cW-16,cH-16);
-    ctx.globalAlpha=1;
-    cell1='#2a3050';cell2='#1f2545';edge1='#151a30';edge2='#1a2035';
-    gridColor='#ff2222';baseFill='#2a1a3a';baseStroke='#ff4444';
-  }else if(theme==='nature'){
-    // Rich nature landscape
-    const skyGrad=ctx.createLinearGradient(0,0,0,cH*0.6);
-    skyGrad.addColorStop(0,'#87CEEB');skyGrad.addColorStop(1,'#c8e6c9');
-    ctx.fillStyle=skyGrad;ctx.fillRect(0,0,cW,cH*0.6);
-    // Ground
-    const gndGrad=ctx.createLinearGradient(0,cH*0.55,0,cH);
-    gndGrad.addColorStop(0,'#4a7c2e');gndGrad.addColorStop(0.3,'#3d6b24');gndGrad.addColorStop(1,'#2a4a15');
-    ctx.fillStyle=gndGrad;ctx.fillRect(0,cH*0.55,cW,cH*0.45);
-    // Grass blades at ground line
-    ctx.strokeStyle='#5a9c3e';ctx.lineWidth=2;
-    for(let x=0;x<cW;x+=8){
-      const gh=8+Math.sin(x*0.3+t*2)*4;
-      ctx.beginPath();ctx.moveTo(x,cH*0.55);ctx.lineTo(x+3,cH*0.55-gh);ctx.stroke();
+    ctx.strokeStyle='rgba(46,230,255,.35)';
+    for(let y=hz;y<cH;y+=26){
+      ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(cW,y);ctx.stroke();
     }
-    // Floating leaves, flowers, butterflies
-    for(let i=0;i<30;i++){
-      const sx=((i*167+13)%cW),sy=((i*293+29+t*12)%cH);
-      ctx.font='20px system-ui';ctx.globalAlpha=0.15;ctx.fillText(['🌿','🍃','🌱','🍀','🌸','🌺'][i%6],sx,sy);
-    }
-    for(let i=0;i<15;i++){
-      const sx=((i*211+97)%cW),sy=((i*359+59-t*8)%cH);
-      ctx.font='16px system-ui';ctx.globalAlpha=0.1;ctx.fillText('🦋',sx,sy);
+    ctx.globalAlpha=0.5;
+    for(let i=0;i<3;i++){
+      const hx=((i*331+97)%cW), hy=hz+((i*211+43)%(cH-hz-80));
+      ctx.fillStyle=['#ff2fa0','#2ee6ff','#9a6bff'][i];
+      ctx.font='bold 15px system-ui';
+      ctx.fillText(['SYS.ONLINE','GRID://67','NEON.EXE'][i],hx,hy);
     }
     ctx.globalAlpha=1;
-    // Sun
-    const sunX=cW-80,sunY=50,sunR=35+Math.sin(t*.5)*3;
-    ctx.fillStyle='#ffdd44';ctx.shadowColor='#ffdd44';ctx.shadowBlur=30;
-    ctx.beginPath();ctx.arc(sunX,sunY,sunR,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-    cell1='#c8e6c9';cell2='#a5d6a7';edge1='#81c784';edge2='#66bb6a';
-    gridColor='#388e3c';baseFill='#2e7d32';baseStroke='#4caf50';
-  }else if(theme==='reading'){
-    // Grand library
-    const libGrad=ctx.createLinearGradient(0,0,0,cH);
-    libGrad.addColorStop(0,'#3e2723');libGrad.addColorStop(0.5,'#4e342e');libGrad.addColorStop(1,'#2a1810');
-    ctx.fillStyle=libGrad;ctx.fillRect(0,0,cW,cH);
-    // Bookshelves on sides
-    for(let shelf=0;shelf<8;shelf++){
-      const sy2=20+shelf*60;
-      ctx.fillStyle='#5d4037';ctx.fillRect(10,sy2,25,cH/10);
-      ctx.fillStyle='#6d4c41';ctx.fillRect(40,sy2,15,cH/10);
-      ctx.strokeStyle='#3e2723';ctx.lineWidth=1;ctx.strokeRect(10,sy2,25,cH/10);
+    ctx.fillStyle='rgba(0,0,0,.12)';
+    for(let y=0;y<cH;y+=4)ctx.fillRect(0,y,cW,2);
+    cell1='#131a2e';cell2='#181f38';edge1='#0a0e1c';edge2='#0e1324';
+    gridColor='#2ee6ff';baseFill='#141a2e';baseStroke='#ff2fa0';
+  }else if(theme==='candy'){
+    // Candy sky: pastel gradient + drifting soft blobs
+    const g=ctx.createLinearGradient(0,0,0,cH);
+    g.addColorStop(0,'#2a1440');g.addColorStop(0.5,'#5a1a4a');g.addColorStop(1,'#1a2a4a');
+    ctx.fillStyle=g;ctx.fillRect(0,0,cW,cH);
+    const blobs=[['#ff8fb3',90,0.10],['#ffd98a',70,0.14],['#9ad0ff',100,0.09],['#c3a6ff',80,0.12],['#a6ffc9',60,0.11]];
+    for(let i=0;i<blobs.length;i++){
+      const [col,rad,al]=blobs[i];
+      const bx=((i*257+53)+Math.sin(t*0.3+i*2)*40)%cW;
+      const by=((i*191+31)+Math.cos(t*0.25+i)*30)%cH;
+      const grad=ctx.createRadialGradient(bx,by,rad*0.1,bx,by,rad);
+      grad.addColorStop(0,col);grad.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.globalAlpha=al;
+      ctx.fillStyle=grad;
+      ctx.beginPath();ctx.arc(bx,by,rad,0,Math.PI*2);ctx.fill();
     }
-    // Floating books
-    for(let i=0;i<25;i++){
-      const sx=((i*191+23)%cW),sy=((i*281+37+t*6)%cH);
-      ctx.font='20px system-ui';ctx.globalAlpha=0.08;ctx.fillText(['📚','📖','📕','📗','📘','📙'][i%6],sx,sy);
-    }
-    for(let i=0;i<18;i++){
-      const sx=((i*157+53)%cW),sy=((i*349+61-t*4)%cH);
-      ctx.font='14px system-ui';ctx.globalAlpha=0.05;ctx.fillText('📜',sx,sy);
-    }
-    // Candle glow
-    const candleX=30,candleY=30;
-    ctx.fillStyle='#ffcc80';ctx.shadowColor='#ff9933';ctx.shadowBlur=50+Math.sin(t*3)*15;
-    ctx.beginPath();ctx.arc(candleX,candleY,8,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-    ctx.fillStyle='#ffcc80';ctx.font='18px system-ui';ctx.fillText('🕯️',candleX-9,candleY+6);
     ctx.globalAlpha=1;
-    cell1='#5d4037';cell2='#4e342e';edge1='#3e2723';edge2='#2a1810';
-    gridColor='#8d6e63';baseFill='#3e2723';baseStroke='#a1887f';
+    cell1='#3a1a4e';cell2='#44205c';edge1='#241034';edge2='#2c1440';
+    gridColor='#ff8fb3';baseFill='#331a44';baseStroke='#ffd98a';
   }else{
-    // Default dark theme
-    ctx.fillStyle='#0a0f1a';ctx.fillRect(0,0,cW,cH);
-    for(const bp of S.bgParticles){
-      ctx.fillStyle=bp.color;ctx.globalAlpha=0.4;
-      ctx.beginPath();ctx.arc(bp.x,bp.y,bp.size,0,Math.PI*2);ctx.fill();
+    // Aurora night: starfield + rippling light ribbons
+    const g=ctx.createLinearGradient(0,0,0,cH);
+    g.addColorStop(0,'#050a18');g.addColorStop(1,'#0d1b2e');
+    ctx.fillStyle=g;ctx.fillRect(0,0,cW,cH);
+    for(let i=0;i<60;i++){
+      const sx=(i*173+41)%cW, sy=(i*127+17)%(cH*0.62);
+      const tw=0.25+Math.abs(Math.sin(t*1.4+i))*0.6;
+      ctx.fillStyle=`rgba(255,255,255,${tw*0.5})`;
+      ctx.fillRect(sx,sy,1.5,1.5);
+    }
+    for(let b=0;b<3;b++){
+      ctx.globalAlpha=0.15;
+      ctx.strokeStyle=['#2ee6a8','#2ee6ff','#9a6bff'][b];
+      ctx.lineWidth=20+b*13;
+      ctx.beginPath();
+      for(let x=0;x<=cW;x+=20){
+        const y=cH*(0.16+b*0.13)+Math.sin(x*0.008+t*0.7+b*1.9)*32+Math.sin(x*0.021-t*0.4)*11;
+        x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      }
+      ctx.stroke();
     }
     ctx.globalAlpha=1;
+    cell1='#0f2438';cell2='#142c44';edge1='#081420';edge2='#0c1c2c';
+    gridColor='#2ee6ff';baseFill='#0f2438';baseStroke='#2ee6a8';
   }
 
   // Grid lines
@@ -2593,11 +2582,11 @@ function selectProfile(id){
 
 // ─── THEME PICKER ───────────────────────────────────────────
 const THEMES=[
-  {id:'default',name:'Default',icon:'🌌',desc:'Dark space theme with particles'},
-  {id:'crazy67',name:'Crazy 67',icon:'6️⃣',desc:'67s all over! Neon chaos'},
-  {id:'roblox',name:'Roblox Special',icon:'🟥',desc:'OOF! Blocky Roblox style'},
-  {id:'nature',name:'Nature',icon:'🌿',desc:'Forest leaves & green vibes'},
-  {id:'reading',name:'Reading',icon:'📚',desc:'Library books & warm tones'},
+  {id:'aurora',name:'Aurora Night',icon:'🌌',desc:'Northern lights rippling over a starfield'},
+  {id:'ocean',name:'Deep Ocean',icon:'🌊',desc:'Sunbeams and bubbles in the blue'},
+  {id:'desert',name:'Dune Sunset',icon:'🏜️',desc:'Golden dusk over rolling sand'},
+  {id:'cyber',name:'Cyber Grid',icon:'🌐',desc:'Neon lines and scanlines, retro-future'},
+  {id:'candy',name:'Candy Sky',icon:'🍬',desc:'Soft pastel blobs drifting by'},
 ];
 
 function showThemePicker(){
