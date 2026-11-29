@@ -2565,8 +2565,8 @@ function wifiWaitIce(pc){
 }
 
 /* ---------- NAME LOBBY over Supabase Realtime ---------- */
-const SIGNAL_URL = '';   // e.g. 'https://abcdefghijkl.supabase.co'
-const SIGNAL_KEY = '';   // the anon (public) key from the project settings
+const SIGNAL_URL = 'https://emotwdvedgxtcxrjwzlf.supabase.co';
+const SIGNAL_KEY = 'sb_publishable_fRAVq_3CYXgjsS8Krm2tzg_gJm6VZUI';
 const LOBBY_CHANNEL = 'realtime:doom-lobby';
 const lobby = {
   ws: null, ref: 0, joined: false, myUid: null,
@@ -2589,7 +2589,7 @@ function lobbyConnect(){
       wifiStatus('📶 Lobby connected — type a name to find someone.');
       setTimeout(() => lobbyAnnounce(), 600);
     }
-    if (m.event === 'msg' && m.payload) lobbyOnMsg(m.payload);
+    if ((m.event === 'msg' || m.event === 'broadcast') && m.payload) lobbyOnMsg(m.payload.payload || m.payload);
   };
   lobby.ws.onclose = () => { lobby.joined = false; wifiStatus('Lobby disconnected.'); };
   lobby.ws.onerror = () => { wifiStatus('Could not reach the lobby server.'); };
