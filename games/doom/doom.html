@@ -2892,6 +2892,25 @@ function wireEvents(){
     });
   }
 
+/* Cheat: typing 672400 unlocks the full champion collection at max level */
+let doomSeq='', doomSeqTimer=null;
+window.addEventListener('keydown', e => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (!/^[0-9]$/.test(e.key)) return;
+  doomSeq += e.key; if (doomSeq.length > 8) doomSeq = doomSeq.slice(-8);
+  clearTimeout(doomSeqTimer);
+  doomSeqTimer = setTimeout(() => { doomSeq = ''; }, 1600);
+  if (doomSeq.endsWith('672400')){
+    doomSeq = '';
+    for (const id of CHAR_ORDER){
+      if (!save.unlocked.includes(id)) save.unlocked.push(id);
+      save.levels[id] = 5;
+    }
+    persist();
+    updateMenuStats();
+    showBanner('🌟 FULL COLLECTION — all 75 champions at max level!', 2.5);
+  }
+});
   window.addEventListener('keydown', (e) => {
     const k = e.key;
     const kl = k.toLowerCase();
