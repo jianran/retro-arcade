@@ -151,6 +151,7 @@ canvas{display:block;width:100%;height:100%;min-height:320px;}
 .wheelStage{position:relative;width:280px;margin:18px auto 14px}
 #wheelWrap{position:relative;width:280px;height:280px;filter:drop-shadow(0 8px 22px rgba(0,0,0,.55))}
 #wheelWrap.spin{transition:transform 3.7s cubic-bezier(.12,.8,.15,1)}
+#wheelWrap.spinFast{transition:transform 1s cubic-bezier(.12,.8,.15,1)}
 #wheelCanvas{width:280px;height:280px;min-height:0;display:block;border-radius:50%;pointer-events:none}
 #wheelPointer{position:absolute;top:-14px;left:50%;transform:translateX(-50%);z-index:2}
 #wheelPointer .tip{width:0;height:0;margin:0 auto;border-left:13px solid transparent;border-right:13px solid transparent;border-top:26px solid #ffd166;filter:drop-shadow(0 3px 5px rgba(0,0,0,.65))}
@@ -241,6 +242,7 @@ canvas{display:block;width:100%;height:100%;min-height:320px;}
     <p style="font-size:12px;">Spin once for ¤10</p>
     <div class="wheelStage"><div id="wheelPointer"><div class="tip"></div><div class="dot"></div></div><div id="wheelWrap"><canvas id="wheelCanvas" width="280" height="280" style="width:280px;height:280px;min-height:0"></canvas></div></div>
     <button class="primary" id="btnSpin">🎡 Spin (¤10)</button>
+    <button class="primary" id="btnSpinTen">🎡 Spin 10× (¤100)</button>
     <div id="wheelResult"></div>
     <button onclick="closeWheel()" style="margin-top:8px;padding:8px 20px;border:1px solid #666;background:transparent;color:#aaa;border-radius:6px;cursor:pointer;">Close</button>
   </div>
@@ -1052,17 +1054,20 @@ function placeWheelUnit(u){
   for(let r=0;r<GRID_ROWS;r++)for(let c=0;c<GRID_COLS;c++)if(!S.grid[r][c]){S.grid[r][c]=u;u.gridRow=r;u.gridCol=c;return true;}
   return false;
 }
-function applyWheelPrize(idx){
-  const res=document.getElementById('wheelResult');
-  let text='';
-  if(idx===0){text='💨 Nothing Happened';sfx('place');}
-  else if(idx===1){S.gold+=100;text='💰 +100 money!';sfx('gold');}
-  else if(idx===2){
+function rollWheel(){
+  const r=Math.random();let acc=0;
+  for(let i=0;i<WHEEL_PRIZES.length;i++){acc+=WHEEL_PRIZES[i].p;if(r<acc)return i;}
+  return 0;
+}
+function grantPrize(idx){
+  if(idx===0)return {nothing:1};
+  if(idx===1){S.gold+=100;return {money:100};}
+  if(idx===2){
     const pool=[...gridUnits(),...S.bench].sort(()=>Math.random()-0.5);
     let done=0;for(const u of pool){if(done>=2)break;u.shielded=true;done++;}
-    text='🛡️ +2 shields'+(done<2?' (only '+done+' unit'+(done===1?'':'s')+' to shield)':'')+'!';sfx('merge');
+    return {shields:done};
   }
-  else if(idx===3){
+  if(idx===3){
     const chain={water:'sea',fire:'inferno',stone:'crystal',air:'storm'};
     const elms=Object.keys(chain);
     let placed=0;
@@ -1073,13 +1078,69 @@ function applyWheelPrize(idx){
       const u=mkUnit(elm,name,2,recipe);
       if(placeWheelUnit(u))placed++;
     }
-    text='🎁 +7 T3 elements'+(placed<7?' ('+placed+' placed)':'')+'!';sfx('merge');
+    return {t3:placed};
   }
-  else if(idx===4){placeWheelUnit(rainbowUnit(4));text='🌈 T5 Rainbow! Counters everything ×4';sfx('boss');}
-  else{placeWheelUnit(rainbowUnit(9));text='🌈 T10 RAINBOW!!! Counters everything ×4';sfx('boss');}
+  if(idx===4){placeWheelUnit(rainbowUnit(4));return {rainbow:4};}
+  placeWheelUnit(rainbowUnit(9));return {rainbow:9};
+}
+function applyWheelPrize(idx){
+  const res=document.getElementById('wheelResult');
+  const g=grantPrize(idx);
+  let text='';
+  if(g.nothing)text='💨 Nothing Happened';
+  else if(g.money)text='💰 +100 money!';
+  else if(g.shields!==undefined)text='🛡️ +2 shields'+(g.shields<2?' (only '+g.shields+' unit'+(g.shields===1?'':'s')+' to shield)':'')+'!';
+  else if(g.t3!==undefined)text='🎁 +7 T3 elements'+(g.t3<7?' ('+g.t3+' placed)':'')+'!';
+  else if(g.rainbow===4)text='🌈 T5 Rainbow! Counters everything ×4';
+  else text='🌈 T10 RAINBOW!!! Counters everything ×4';
   res.textContent=text;
+  sfx(idx===0?'place':idx===1?'gold':g.rainbow?'boss':'merge');
   saveGame();updateUI();
   toast(text);
+}
+/* bulk spin: 10 rolls for ¤100, then a summary */
+function spinTen(){
+  if(wheelSpinning)return;
+  if(S.gold<WHEEL_COST*10){document.getElementById('wheelResult').textContent='Not enough gold — 10 spins cost ¤'+(WHEEL_COST*10)+'.';return;}
+  wheelSpinning=true;
+  S.gold-=WHEEL_COST*10;saveGame();updateUI();
+  document.getElementById('wheelResult').textContent='';
+  const tot={money:0,shields:0,t3:0,nothing:0,rainbows:[]};
+  let lastIdx=0;
+  for(let s=0;s<10;s++){
+    const idx=rollWheel();
+    lastIdx=idx;
+    const g=grantPrize(idx);
+    if(g.money)tot.money+=g.money;
+    if(g.shields)tot.shields+=g.shields;
+    if(g.t3)tot.t3+=g.t3;
+    if(g.nothing)tot.nothing++;
+    if(g.rainbow)tot.rainbows.push(g.rainbow);
+  }
+  // quick wheel animation landing on the last rolled prize
+  let a0=0;for(let i=0;i<lastIdx;i++)a0+=WHEEL_PRIZES[i].p*360;
+  const center=a0+WHEEL_PRIZES[lastIdx].p*360/2;
+  const target=360*5+(360-center)%360;
+  const wrap=document.getElementById('wheelWrap');
+  wrap.classList.add('spinFast');
+  wrap.style.transform='rotate('+(wheelRot+target)+'deg)';
+  wheelRot+=target;
+  setTimeout(()=>{
+    wrap.classList.remove('spinFast');
+    wheelSpinning=false;
+    const parts=[];
+    if(tot.money)parts.push('💰 +'+tot.money+' money');
+    if(tot.shields)parts.push('🛡️ '+tot.shields+' shields');
+    if(tot.t3)parts.push('🎁 +'+tot.t3+' T3 elements');
+    if(tot.rainbows.length)parts.push('🌈 '+tot.rainbows.length+' Rainbow ('+tot.rainbows.map(t=>'T'+(t+1)).join(', ')+')');
+    if(tot.nothing)parts.push('💨 '+tot.nothing+' nothing');
+    if(!parts.length)parts.push('💨 10× nothing');
+    const text='10 spins: '+parts.join(' · ');
+    document.getElementById('wheelResult').textContent=text;
+    sfx(tot.money||tot.rainbows.length?'gold':'place');
+    saveGame();updateUI();
+    toast(text);
+  },1000);
 }
 /* ─── ARMORY SHOP ──────────────────────────────────────────── */
 const BASE_ARMOR_COST=[300,800,1500,2500,4000];
@@ -2636,6 +2697,7 @@ document.getElementById('btn-armory').addEventListener('click',showArmory);
 document.getElementById('btn-weapons').addEventListener('click',showWeapons);
 document.getElementById('btn-wheel').addEventListener('click',openWheel);
 document.getElementById('btnSpin').addEventListener('click',spinWheel);
+document.getElementById('btnSpinTen').addEventListener('click',spinTen);
 
 init();
 // ─── OFFLINE DETECTION ──────────────────────────────────────
