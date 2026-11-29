@@ -295,6 +295,8 @@
     #banner.show{ animation: none; }
     #flash.show{ animation: none; }
   }
+.searchbox{width:100%;max-width:420px;margin:0 auto 10px;display:block;background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 14px;font-size:14px;}
+.searchbox:focus{outline:none;border-color:var(--accent);}
 </style>
 
 <main id="stage">
@@ -350,6 +352,7 @@
       <div style="margin:12px 0;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;">
         <label for="wifiChamp">Your champion:</label>
         <select id="wifiChamp" style="background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 10px;font-size:14px;"></select>
+        <input id="wifiSearch" class="searchbox" style="max-width:180px;margin:0;" placeholder="🔍 Search…" autocomplete="off">
       </div>
       <div class="mbtns">
         <button class="btn primary" id="wifiHostBtn">🖥️ HOST — make a code</button>
@@ -373,6 +376,7 @@
     <div class="panel">
       <h2 id="selTitle">Choose your champion</h2>
       <p class="tagline">Every champion has an automatic attack and a SPACE special.</p>
+      <input id="selSearch" class="searchbox" placeholder="🔍 Search champions…" autocomplete="off">
       <div class="cgrid" id="selectGrid"></div>
       <div class="mbtns row">
         <button class="btn" id="btnBackSel">Back</button>
@@ -385,6 +389,7 @@
     <div class="panel">
       <h2>Roster</h2>
       <p class="tagline">Win a battle to roll for a new champion. Rarer champions drop far less often.</p>
+      <input id="rosterSearch" class="searchbox" placeholder="🔍 Search champions…" autocomplete="off">
       <div class="cgrid" id="rosterGrid"></div>
       <div class="mbtns row">
         <button class="btn" id="btnBackRoster">Back</button>
@@ -3297,12 +3302,14 @@ function drawPortrait(canvas, id, owned){
   c.restore();
 }
 
-function buildGrid(el, ownedOnly, onPick){
+function buildGrid(el, ownedOnly, onPick, filter){
   el.innerHTML = '';
+  const f = (filter || '').trim().toLowerCase();
   for (const id of CHAR_ORDER){
+    const c = CHARS[id];
+    if (f && !c.name.toLowerCase().includes(f)) continue;
     const owned = save.unlocked.includes(id);
     if (ownedOnly && !owned) continue;
-    const c = CHARS[id];
     const div = document.createElement('div');
     div.className = 'ccard' + (owned ? '' : ' locked');
     div.dataset.id = id;
@@ -3348,9 +3355,10 @@ function openSelect(mode){
   showScreen('select');
 }
 
+let selSearch = '';
 function updateSelectScreen(){
   $('selTitle').textContent = 'Choose your champion';
-  buildGrid($('selectGrid'), true, pickCard);
+  buildGrid($('selectGrid'), true, pickCard, selSearch);
   if (!selectedId || !save.unlocked.includes(selectedId)){
     selectedId = save.unlocked.includes('Roi') ? 'Roi' : save.unlocked[0];
   }
@@ -3414,15 +3422,28 @@ function toggleAutoShoot(){
 function wireEvents(){
   $('goDuel').addEventListener('click', () => openSelect('duel'));
   $('goBrawl').addEventListener('click', () => openSelect('brawl'));
-  $('goRoster').addEventListener('click', () => { buildGrid($('rosterGrid'), false, null); showScreen('roster'); });
-  $('goWifi').addEventListener('click', () => {
-    const sel = $('wifiChamp'); sel.innerHTML = '';
+  $('goRoster').addEventListener('click', () => { buildGrid($('rosterGrid'), false, null, $('rosterSearch') ? $('rosterSearch').value : ''); showScreen('roster'); });
+  function fillWifiChamps(filter){
+    const sel = $('wifiChamp');
+    const keep = sel.value;
+    sel.innerHTML = '';
+    const f = (filter || '').trim().toLowerCase();
     for (const id of CHAR_ORDER){
-      if (save.unlocked.includes(id)) sel.appendChild(new Option(CHARS[id].name + ' · LV' + levelOf(id), id));
+      if (!save.unlocked.includes(id)) continue;
+      if (f && !CHARS[id].name.toLowerCase().includes(f)) continue;
+      sel.appendChild(new Option(CHARS[id].name + ' · LV' + levelOf(id), id));
     }
+    if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep;
+    else if (sel.options.length) sel.selectedIndex = 0;
+  }
+  $('goWifi').addEventListener('click', () => {
+    fillWifiChamps('');
     wifiStatus('Pick your champion, then HOST or JOIN. Both players pick their own champion.');
     showScreen('wifi');
   });
+  $('wifiSearch').addEventListener('input', e => fillWifiChamps(e.target.value));
+  $('selSearch').addEventListener('input', e => { selSearch = e.target.value; updateSelectScreen(); });
+  $('rosterSearch').addEventListener('input', e => { buildGrid($('rosterGrid'), false, null, e.target.value); });
   $('wifiBack').addEventListener('click', goMenu);
   $('wifiHostBtn').addEventListener('click', wifiHost);
   $('wifiJoinBtn').addEventListener('click', wifiJoin);
