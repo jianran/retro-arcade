@@ -331,6 +331,7 @@
       <div class="mbtns">
         <button class="btn primary" id="goDuel">⚔️ Duel — one rival</button>
         <button class="btn" id="goBrawl">🔥 Brawl — nine rivals</button>
+        <button class="btn" id="goWifi">📶 WiFi Duel — same network</button>
         <button class="btn" id="goRoster">📜 Roster</button>
       </div>
       <p class="controls-note">Arrow keys move · SPACE casts your special · P pause · M mute · Enter confirm</p>
@@ -339,6 +340,32 @@
         <button class="btn mini" id="btnMute">🔊 Sound on</button>
         <button class="btn mini" id="btnReset">Reset save</button>
       </div>
+    </div>
+  </div>
+
+  <div class="screen" id="scrWifi" hidden>
+    <div class="panel">
+      <h1 class="logo">WIFI DUEL</h1>
+      <p class="tagline">Fight a real person on the same network. One of you hosts, the other joins — trade codes once and battle.</p>
+      <div style="margin:12px 0;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;">
+        <label for="wifiChamp">Your champion:</label>
+        <select id="wifiChamp" style="background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 10px;font-size:14px;"></select>
+      </div>
+      <div class="mbtns">
+        <button class="btn primary" id="wifiHostBtn">🖥️ HOST — make a code</button>
+        <button class="btn" id="wifiJoinBtn">📡 JOIN — use their code</button>
+      </div>
+      <div class="wifi-codes">
+        <textarea id="wifiHostCode" readonly placeholder="HOST: your code appears here — share it with your opponent"></textarea>
+        <textarea id="wifiJoinCode" placeholder="GUEST: paste the host's code here, then press JOIN"></textarea>
+        <textarea id="wifiAnswerCode" readonly placeholder="GUEST: your answer appears here — send it back to the host"></textarea>
+        <textarea id="wifiAnswerIn" placeholder="HOST: paste the guest's answer here, then press CONNECT"></textarea>
+      </div>
+      <div class="mbtns">
+        <button class="btn primary" id="wifiConnectBtn">🔗 CONNECT</button>
+        <button class="btn" id="wifiBack">← Back</button>
+      </div>
+      <p class="controls-note" id="wifiStatus">Pick your champion, then HOST or JOIN. Both players pick their own champion.</p>
     </div>
   </div>
 
@@ -986,7 +1013,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 const touchCapable = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const $ = id => document.getElementById(id);
 const hudEl = $('hud'), bannerEl = $('banner'), flashEl = $('flash');
-const screens = [$('scrMenu'), $('scrSelect'), $('scrRoster'), $('scrResult'), $('scrPause')];
+const screens = [$('scrMenu'), $('scrSelect'), $('scrRoster'), $('scrResult'), $('scrPause'), $('scrWifi')];
 const keys = {};
 const touchJoy = { p1: { mx: 0, my: 0 } };
 const touchEl = $('touch');
@@ -1271,6 +1298,7 @@ function killFighter(f){
   burst(f.x, f.y, '#ffffff', 6);
   if (!reducedMotion) shake = { t: 0.25, mag: 0.3 };
   if (!pendingEnd){
+    if (battleMode === 'wifi' && !wifi.isHost) return;   // the host is the referee
     const playerAlive = fighters.some(x => x.team === 'a' && !x.dead);
     const rivals = fighters.filter(x => x.team !== 'a' && !x.dead);
     if (!playerAlive){
@@ -2131,6 +2159,196 @@ function updateEffects(dt){
   if (shake.t > 0) shake.t -= dt;
 }
 
+/* ---------- WIFI DUEL: same-network PvP over WebRTC ---------- */
+const wifi = {
+  pc: null, dc: null, isHost: false, connected: false, started: false,
+  remoteKeys: {}, remoteCast: false, myId: null, oppId: null, oppLvlMult: 1, oppName: '',
+  inTimer: null, snapTimer: null,
+};
+const WIFI_STUN = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+function wifiCode(obj){ return btoa(JSON.stringify(obj)); }
+function wifiDecode(str){
+  try { return JSON.parse(atob(String(str).trim())); } catch (e) { return null; }
+}
+function wifiStatus(msg){ const el = $('wifiStatus'); if (el) el.textContent = msg; }
+function wifiWaitIce(pc){
+  return new Promise(res => {
+    if (pc.iceGatheringState === 'complete') return res();
+    pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') res(); });
+    setTimeout(res, 3500);
+  });
+}
+function wifiWire(dc){
+  dc.onopen = () => {
+    wifi.connected = true;
+    wifiStatus('Connected! Waiting for the duel to start…');
+    try { dc.send(JSON.stringify({ t: 'hello', id: wifi.myId, lvl: levelMult(wifi.myId), name: CHARS[wifi.myId].name })); } catch (e) {}
+    if (wifi.isHost){
+      clearInterval(wifi.inTimer);
+      wifi.inTimer = setInterval(() => {
+        if (wifi.dc && wifi.dc.readyState === 'open'){
+          try { wifi.dc.send(JSON.stringify({ t: 'in', k: keys })); } catch (e) {}
+        }
+      }, 50);
+      clearInterval(wifi.snapTimer);
+      wifi.snapTimer = setInterval(wifiSendSnap, 50);
+    }
+  };
+  dc.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.t === 'hello'){
+      wifi.oppId = m.id; wifi.oppLvlMult = m.lvl || 1; wifi.oppName = m.name;
+      if (wifi.isHost){
+        wifiStatus('Opponent ready — starting the duel!');
+        try { dc.send(JSON.stringify({ t: 'start' })); } catch (e) {}
+        startWifiDuel();
+      }
+    } else if (m.t === 'start'){
+      wifiStatus('Battle started — good luck!');
+      startWifiDuel();
+    } else if (m.t === 'in' && wifi.isHost){
+      wifi.remoteKeys = m.k || {};
+    } else if (m.t === 'cast' && wifi.isHost){
+      wifi.remoteCast = true;
+    } else if (m.t === 'snap' && !wifi.isHost){
+      wifiApplySnap(m);
+    } else if (m.t === 'end' && !wifi.isHost){
+      wifi.started = false;
+      endBattle(!!m.wonGuest);
+    }
+  };
+  dc.onclose = () => {
+    wifi.connected = false;
+    if (wifi.started && uiScreen === 'fight'){
+      wifi.started = false;
+      showBanner('CONNECTION LOST', 1.6);
+      setTimeout(() => { if (uiScreen === 'fight') endBattle(false); }, 900);
+    }
+    wifiStatus('Disconnected.');
+  };
+}
+async function wifiHost(){
+  const id = $('wifiChamp').value;
+  if (!id){ wifiStatus('Pick your champion first.'); return; }
+  wifi.myId = id; wifi.isHost = true;
+  const pc = new RTCPeerConnection(WIFI_STUN); wifi.pc = pc;
+  const dc = pc.createDataChannel('doom'); wifi.dc = dc;
+  wifiWire(dc);
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await wifiWaitIce(pc);
+  $('wifiHostCode').value = wifiCode({ t: 'offer', sdp: pc.localDescription.sdp });
+  wifiStatus('Code ready — share it with your opponent. When they send an answer back, paste it below and press CONNECT.');
+}
+async function wifiJoin(){
+  const id = $('wifiChamp').value;
+  if (!id){ wifiStatus('Pick your champion first.'); return; }
+  const offer = wifiDecode($('wifiJoinCode').value);
+  if (!offer || offer.t !== 'offer'){ wifiStatus('Paste the host’s code in the GUEST box first, then press JOIN.'); return; }
+  wifi.myId = id; wifi.isHost = false;
+  const pc = new RTCPeerConnection(WIFI_STUN); wifi.pc = pc;
+  pc.ondatachannel = ev => { wifi.dc = ev.channel; wifiWire(ev.channel); };
+  await pc.setRemoteDescription({ type: 'offer', sdp: offer.sdp });
+  const answer = await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  await wifiWaitIce(pc);
+  $('wifiAnswerCode').value = wifiCode({ t: 'answer', sdp: pc.localDescription.sdp });
+  wifiStatus('Answer ready — send it back to the host, then wait for the duel to start.');
+}
+function wifiConnect(){
+  if (!wifi.isHost){ wifiStatus('Only the host pastes the answer.'); return; }
+  const ans = wifiDecode($('wifiAnswerIn').value);
+  if (!ans || ans.t !== 'answer'){ wifiStatus('Paste the guest’s answer below first.'); return; }
+  wifi.pc.setRemoteDescription({ type: 'answer', sdp: ans.sdp })
+    .then(() => wifiStatus('Linking…'))
+    .catch(e => wifiStatus('Connect failed: ' + e.message));
+}
+function startWifiDuel(){
+  fighters = []; projectiles = []; particles = []; rings = []; dmgNums = [];
+  beams = []; bolts = []; zones = [];
+  shake = { t: 0, mag: 0 }; pendingEnd = null; spectating = false;
+  battleMode = 'wifi';
+  const p1 = makeFighter(wifi.myId, 220, 310, 'a', true); p1.fx = 1;
+  const lm1 = levelMult(wifi.myId); p1.lvl = levelOf(wifi.myId); p1.lvlMult = lm1;
+  p1.hp = Math.round(p1.hp * lm1); p1.maxHp = p1.hp;
+  fighters.push(p1);
+  const e = makeFighter(wifi.oppId || 'Ranger', 680, 310, 'b', false); e.fx = -1;
+  e.lvlMult = wifi.oppLvlMult || 1;
+  e.hp = Math.round(e.hp * e.lvlMult); e.maxHp = e.hp;
+  e.remote = true;
+  fighters.push(e);
+  for (const f of fighters) f.foes = fighters.filter(o => o.team !== f.team);
+  introT = 1.5; banner2Shown = false;
+  for (const f of fighters) f.stun = 1.5;
+  uiScreen = 'fight';
+  screens.forEach(s => s.hidden = true);
+  hudEl.hidden = false;
+  updateHint(); updateTouchUI(); updateHUD();
+  showBanner('WIFI DUEL', 1.4);
+  wifi.started = true;
+  AudioFX.click();
+}
+function updateRemotePlayer(f, dt){
+  const k = wifi.remoteKeys;
+  let mx = 0, my = 0;
+  if (f.stun <= 0 && f.dashT <= 0){
+    if (k['ArrowLeft']) mx -= 1; if (k['ArrowRight']) mx += 1;
+    if (k['ArrowUp']) my -= 1; if (k['ArrowDown']) my += 1;
+    if (mx || my){
+      const len = Math.hypot(mx, my);
+      mx /= len; my /= len;
+      f.fx = mx; f.fy = my;
+    }
+  }
+  moveEntity(f, dt, mx, my);
+  if (f.dashT > 0){
+    for (const t of f.foes){
+      if (t.dead || t.iframes > 0) continue;
+      if (dist(f, t) < f.r + t.r + 6){
+        const hits = f.dashHit.get(t) || 0;
+        if (hits < f.dashHits){
+          f.dashHit.set(t, hits + 1);
+          const mult = hits === 1 ? 1.3 : 1;
+          applyDamage(t, f.dashDmg * mult * (f.isPlayer ? f.lvlMult : f.dmgMult), f, { kb: hits === 1 ? 260 : 200, color: '#ffd76a' });
+          if (f.c.specialKey === 'soulHarvest') f.hp = Math.min(f.maxHp, f.hp + 6);
+        }
+      }
+    }
+  }
+  if (f.stun <= 0 && f.dashT <= 0){
+    if (f.c.atkType === 'melee') tryMelee(f); else tryRanged(f);
+    if (wifi.remoteCast && f.spTimer <= 0){ wifi.remoteCast = false; castSpecial(f); }
+  }
+}
+function wifiSendSnap(){
+  if (!wifi.started || !wifi.dc || wifi.dc.readyState !== 'open' || fighters.length < 2) return;
+  const fs = fighters.slice(0, 2).map(f => ({
+    x: Math.round(f.x), y: Math.round(f.y), hp: Math.round(f.hp),
+    stun: +f.stun.toFixed(2), dead: f.dead, spTimer: +f.spTimer.toFixed(2),
+    fx: +f.fx.toFixed(2), fy: +f.fy.toFixed(2), dashT: +f.dashT.toFixed(2),
+  }));
+  const prs = projectiles.slice(0, 60).map(p => ({
+    x: Math.round(p.x), y: Math.round(p.y), vx: p.vx, vy: p.vy, r: p.r,
+    kind: p.kind, angle: p.angle, team: p.team, dmg: p.dmg, ttl: p.ttl, fuse: p.fuse || 0,
+  }));
+  try { wifi.dc.send(JSON.stringify({ t: 'snap', fs, prs })); } catch (e) {}
+}
+function wifiApplySnap(m){
+  if (!wifi.started || fighters.length < 2 || !m.fs || m.fs.length < 2) return;
+  const g = fighters[0], h = fighters[1];
+  const gh = m.fs[1], hh = m.fs[0];
+  for (const [f, s] of [[g, gh], [h, hh]]){
+    f.x = s.x; f.y = s.y; f.hp = s.hp; f.stun = s.stun; f.dead = s.dead;
+    f.spTimer = s.spTimer; f.fx = s.fx; f.fy = s.fy; f.dashT = s.dashT;
+  }
+  projectiles = (m.prs || []).map(p => ({
+    x: p.x, y: p.y, vx: p.vx, vy: p.vy, r: p.r, kind: p.kind, angle: p.angle,
+    team: p.team, dmg: p.dmg, ttl: p.ttl, fuse: p.fuse, crit: false, bounces: 0,
+    hitSet: null, owner: null, retT: 0,
+  }));
+  updateHUD();
+}
+
 /* ---------- main update ---------- */
 function update(dt){
   if (introT > 0){
@@ -2142,7 +2360,9 @@ function update(dt){
   for (const f of fighters){
     if (f.dead){ f.deathT -= dt; continue; }
     updateTimers(f, dt);
-    if (f.isPlayer) updatePlayer(f, dt); else updateAI(f, dt);
+    if (f.isPlayer) updatePlayer(f, dt);
+    else if (battleMode === 'wifi'){ if (wifi.isHost) updateRemotePlayer(f, dt); }
+    else updateAI(f, dt);
     if (f.leap && f.dashT <= 0) landLeap(f);
     if (f.yoyo){
       f.yoyo.t -= dt; f.yoyo.tick -= dt;
@@ -2206,11 +2426,17 @@ function update(dt){
     }
   }
   zones = zones.filter(z => z.t > 0);
-  updateProjectiles(dt);
+  if (!(battleMode === 'wifi' && !wifi.isHost)) updateProjectiles(dt);
   updateEffects(dt);
   if (pendingEnd){
     pendingEnd.t -= dt;
-    if (pendingEnd.t <= 0 && uiScreen === 'fight'){ const w = pendingEnd.won; pendingEnd = null; endBattle(w); }
+    if (pendingEnd.t <= 0 && uiScreen === 'fight'){
+      const w = pendingEnd.won; pendingEnd = null;
+      if (battleMode === 'wifi' && wifi.isHost && wifi.dc && wifi.dc.readyState === 'open'){
+        try { wifi.dc.send(JSON.stringify({ t: 'end', wonGuest: !w })); } catch (e) {}
+      }
+      endBattle(w);
+    }
   }
   updateHUD();
 }
@@ -2585,7 +2811,7 @@ function updateHUD(){
 }
 
 function showScreen(name){
-  const map = { menu: 0, select: 1, roster: 2, result: 3, paused: 4 };
+  const map = { menu: 0, select: 1, roster: 2, result: 3, paused: 4, wifi: 5 };
   screens.forEach((s, i) => s.hidden = i !== map[name]);
 }
 
@@ -2822,6 +3048,18 @@ function wireEvents(){
   $('goDuel').addEventListener('click', () => openSelect('duel'));
   $('goBrawl').addEventListener('click', () => openSelect('brawl'));
   $('goRoster').addEventListener('click', () => { buildGrid($('rosterGrid'), false, null); showScreen('roster'); });
+  $('goWifi').addEventListener('click', () => {
+    const sel = $('wifiChamp'); sel.innerHTML = '';
+    for (const id of CHAR_ORDER){
+      if (save.unlocked.includes(id)) sel.appendChild(new Option(CHARS[id].name + ' · LV' + levelOf(id), id));
+    }
+    wifiStatus('Pick your champion, then HOST or JOIN. Both players pick their own champion.');
+    showScreen('wifi');
+  });
+  $('wifiBack').addEventListener('click', goMenu);
+  $('wifiHostBtn').addEventListener('click', wifiHost);
+  $('wifiJoinBtn').addEventListener('click', wifiJoin);
+  $('wifiConnectBtn').addEventListener('click', wifiConnect);
   $('btnBackSel').addEventListener('click', goMenu);
   $('btnBackRoster').addEventListener('click', goMenu);
   $('btnFight').addEventListener('click', confirmSelect);
@@ -2925,6 +3163,10 @@ window.addEventListener('keydown', e => {
       return;
     }
     if (k === ' ' && !e.repeat && uiScreen === 'fight'){
+      if (battleMode === 'wifi' && !wifi.isHost){
+        if (wifi.dc && wifi.dc.readyState === 'open'){ try { wifi.dc.send(JSON.stringify({ t: 'cast' })); } catch (e) {} }
+        return;
+      }
       const p1 = fighters[0];
       if (p1 && !p1.dead) castSpecial(p1);
       return;
