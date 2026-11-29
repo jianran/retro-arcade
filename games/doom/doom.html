@@ -360,27 +360,37 @@
   <div class="screen" id="scrWifi" hidden>
     <div class="panel">
       <h1 class="logo">WIFI DUEL</h1>
-      <p class="tagline">Fight a real person on the same network. One of you hosts, the other joins — trade codes once and battle.</p>
+      <p class="tagline">Fight a real person. Type their name — the lobby tells you if they're online, then you challenge them.</p>
       <div style="margin:12px 0;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;">
         <label for="wifiChamp">Your champion:</label>
         <select id="wifiChamp" style="background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 10px;font-size:14px;"></select>
         <input id="wifiSearch" class="searchbox" style="max-width:180px;margin:0;" placeholder="🔍 Search…" autocomplete="off">
       </div>
-      <div class="mbtns">
-        <button class="btn primary" id="wifiHostBtn">🖥️ HOST — make a code</button>
-        <button class="btn" id="wifiJoinBtn">📡 JOIN — use their code</button>
+      <div style="margin:10px 0;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <input id="lobbyFind" class="searchbox" style="max-width:260px;margin:0;" placeholder="Opponent's name…" autocomplete="off">
+        <button class="btn primary" id="lobbyFindBtn">🔍 Find &amp; challenge</button>
       </div>
-      <div class="wifi-codes">
-        <textarea id="wifiHostCode" readonly placeholder="HOST: your code appears here — share it with your opponent"></textarea>
-        <textarea id="wifiJoinCode" placeholder="GUEST: paste the host's code here, then press JOIN"></textarea>
-        <textarea id="wifiAnswerCode" readonly placeholder="GUEST: your answer appears here — send it back to the host"></textarea>
-        <textarea id="wifiAnswerIn" placeholder="HOST: paste the guest's answer here, then press CONNECT"></textarea>
-      </div>
+      <div id="lobbyList" style="margin:8px 0;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;"></div>
+      <p class="controls-note" id="wifiStatus">Connecting to the lobby…</p>
+      <details style="margin-top:14px;text-align:left;max-width:520px;margin-left:auto;margin-right:auto;">
+        <summary style="cursor:pointer;color:var(--text-dim);font-size:12px;">Manual connect (no server — trade codes)</summary>
+        <div class="mbtns" style="margin-top:8px;">
+          <button class="btn" id="wifiHostBtn">🖥️ HOST — make a code</button>
+          <button class="btn" id="wifiJoinBtn">📡 JOIN — use their code</button>
+        </div>
+        <div class="wifi-codes">
+          <textarea id="wifiHostCode" readonly placeholder="HOST: your code appears here — share it with your opponent"></textarea>
+          <textarea id="wifiJoinCode" placeholder="GUEST: paste the host's code here, then press JOIN"></textarea>
+          <textarea id="wifiAnswerCode" readonly placeholder="GUEST: your answer appears here — send it back to the host"></textarea>
+          <textarea id="wifiAnswerIn" placeholder="HOST: paste the guest's answer here, then press CONNECT"></textarea>
+        </div>
+        <div class="mbtns">
+          <button class="btn" id="wifiConnectBtn">🔗 CONNECT</button>
+        </div>
+      </details>
       <div class="mbtns">
-        <button class="btn primary" id="wifiConnectBtn">🔗 CONNECT</button>
         <button class="btn" id="wifiBack">← Back</button>
       </div>
-      <p class="controls-note" id="wifiStatus">Pick your champion, then HOST or JOIN. Both players pick their own champion.</p>
     </div>
   </div>
 
@@ -2553,6 +2563,128 @@ function wifiWaitIce(pc){
     setTimeout(res, 3500);
   });
 }
+
+/* ---------- NAME LOBBY over Supabase Realtime ---------- */
+const SIGNAL_URL = '';   // e.g. 'https://abcdefghijkl.supabase.co'
+const SIGNAL_KEY = '';   // the anon (public) key from the project settings
+const LOBBY_CHANNEL = 'realtime:doom-lobby';
+const lobby = {
+  ws: null, ref: 0, joined: false, myUid: null,
+  hbTimer: null, annTimer: null, online: {},
+};
+function lobbyConnect(){
+  if (!SIGNAL_URL || !SIGNAL_KEY){ wifiStatus('⚠ The online lobby is not configured — use Manual connect below.'); return false; }
+  try {
+    const url = SIGNAL_URL.replace(/\/+$/, '') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(SIGNAL_KEY) + '&vsn=1.0.0';
+    lobby.ws = new WebSocket(url);
+  } catch (e){ wifiStatus('Could not reach the lobby server.'); return false; }
+  lobby.ws.onopen = () => {
+    lobby.ref++;
+    lobby.ws.send(JSON.stringify({ topic: LOBBY_CHANNEL, event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false } } }, ref: String(lobby.ref) }));
+  };
+  lobby.ws.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.event === 'phx_reply' && m.payload && m.payload.status === 'ok'){
+      lobby.joined = true;
+      wifiStatus('📶 Lobby connected — type a name to find someone.');
+      setTimeout(() => lobbyAnnounce(), 600);
+    }
+    if (m.event === 'msg' && m.payload) lobbyOnMsg(m.payload);
+  };
+  lobby.ws.onclose = () => { lobby.joined = false; wifiStatus('Lobby disconnected.'); };
+  lobby.ws.onerror = () => { wifiStatus('Could not reach the lobby server.'); };
+  lobby.hbTimer = setInterval(() => {
+    if (lobby.ws && lobby.ws.readyState === 1){
+      lobby.ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: 'hb' }));
+    }
+  }, 30000);
+  return true;
+}
+function lobbySend(obj){
+  if (!lobby.ws || lobby.ws.readyState !== 1 || !lobby.joined) return;
+  lobby.ref++;
+  lobby.ws.send(JSON.stringify({ topic: LOBBY_CHANNEL, event: 'broadcast', payload: { type: 'broadcast', event: 'msg', payload: obj }, ref: String(lobby.ref) }));
+}
+function lobbyAnnounce(){
+  if (!lobby.joined || !lobby.myUid) return;
+  lobbySend({ t: 'presence', name: save.name || 'Pilot', uid: lobby.myUid });
+}
+function lobbyOnMsg(msg){
+  if (msg.t === 'presence'){
+    lobby.online[msg.uid] = { name: msg.name, ts: Date.now(), uid: msg.uid };
+    updateLobbyList();
+  } else if (msg.t === 'challenge' && msg.to === lobby.myUid){
+    // someone wants to fight us
+    if (!confirm((msg.from || 'Someone') + ' challenges you to a duel! Accept?')) return;
+    wifi.isHost = false;
+    wifi.myId = $('wifiChamp').value || save.unlocked[0];
+    acceptChallenge(msg);
+  } else if (msg.t === 'answer' && msg.to === lobby.myUid){
+    if (wifi.pc && msg.answer){
+      wifi.pc.setRemoteDescription({ type: 'answer', sdp: msg.answer.sdp })
+        .then(() => wifiStatus('Linked with ' + (msg.from || 'your opponent') + ' — starting…'))
+        .catch(e => wifiStatus('Connect failed: ' + e.message));
+    }
+  }
+}
+function updateLobbyList(){
+  const el = $('lobbyList'); if (!el) return;
+  const names = [...new Set(Object.values(lobby.online).map(o => o.name))].sort();
+  el.innerHTML = names.length
+    ? names.map(n => '<span class="chip neutral">🟢 ' + n + '</span>').join(' ')
+    : '<span class="chip">No one else online right now.</span>';
+}
+function startLobby(){
+  if (!lobby.myUid){
+    lobby.myUid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    lobbyConnect();
+    clearInterval(lobby.annTimer);
+    lobby.annTimer = setInterval(() => {
+      if (lobby.joined) lobbyAnnounce();
+      const now = Date.now();
+      for (const k in lobby.online) if (now - lobby.online[k].ts > 15000) delete lobby.online[k];
+      updateLobbyList();
+    }, 4000);
+  }
+  updateLobbyList();
+}
+function findOpponent(){
+  const name = ($('lobbyFind').value || '').trim();
+  if (!name){ wifiStatus('Enter the name of who you want to duel.'); return; }
+  if (!lobby.joined){ wifiStatus('Lobby is not connected yet — wait a moment and try again.'); return; }
+  const hits = Object.values(lobby.online).filter(o => (o.name || '').toLowerCase() === name.toLowerCase());
+  if (!hits.length){ wifiStatus('❌ ' + name + ' is not online right now (no one by that name answered).'); return; }
+  const target = hits[hits.length - 1];
+  wifi.isHost = true;
+  wifi.myId = $('wifiChamp').value || save.unlocked[0];
+  wifiStatus('✅ ' + name + ' is online — sending a challenge…');
+  buildOffer(desc => {
+    lobbySend({ t: 'challenge', to: target.uid, from: save.name || 'Pilot', fromUid: lobby.myUid, offer: desc });
+    wifiStatus('⚔️ Challenge sent to ' + name + ' — waiting for them to accept…');
+  });
+}
+function buildOffer(cb){
+  const pc = new RTCPeerConnection(WIFI_STUN); wifi.pc = pc;
+  const dc = pc.createDataChannel('doom'); wifi.dc = dc;
+  wifiWire(dc);
+  pc.createOffer().then(offer => pc.setLocalDescription(offer))
+    .then(() => wifiWaitIce(pc))
+    .then(() => cb({ sdp: pc.localDescription.sdp }))
+    .catch(e => wifiStatus('Offer failed: ' + e.message));
+}
+function acceptChallenge(msg){
+  const pc = new RTCPeerConnection(WIFI_STUN); wifi.pc = pc;
+  pc.ondatachannel = ev => { wifi.dc = ev.channel; wifiWire(ev.channel); };
+  pc.setRemoteDescription({ type: 'offer', sdp: msg.offer.sdp })
+    .then(() => pc.createAnswer())
+    .then(answer => pc.setLocalDescription(answer))
+    .then(() => wifiWaitIce(pc))
+    .then(() => {
+      lobbySend({ t: 'answer', to: msg.fromUid, from: save.name || 'Pilot', answer: { sdp: pc.localDescription.sdp } });
+      wifiStatus('Answer sent — waiting for the duel to start…');
+    })
+    .catch(e => wifiStatus('Accept failed: ' + e.message));
+}
 function wifiWire(dc){
   dc.onopen = () => {
     wifi.connected = true;
@@ -3452,8 +3584,9 @@ function wireEvents(){
   }
   $('goWifi').addEventListener('click', () => {
     fillWifiChamps('');
-    wifiStatus('Pick your champion, then HOST or JOIN. Both players pick their own champion.');
+    wifiStatus(SIGNAL_URL ? 'Connecting to the lobby…' : '⚠ The online lobby is not configured — use Manual connect below.');
     showScreen('wifi');
+    startLobby();
   });
   $('wifiSearch').addEventListener('input', e => fillWifiChamps(e.target.value));
   $('nameGo').addEventListener('click', () => {
@@ -3471,6 +3604,8 @@ function wireEvents(){
   });
   $('selSearch').addEventListener('input', e => { selSearch = e.target.value; updateSelectScreen(); });
   $('rosterSearch').addEventListener('input', e => { buildGrid($('rosterGrid'), false, null, e.target.value); });
+  $('lobbyFindBtn').addEventListener('click', findOpponent);
+  $('lobbyFind').addEventListener('keydown', e => { if (e.key === 'Enter') findOpponent(); });
   $('wifiBack').addEventListener('click', goMenu);
   $('wifiHostBtn').addEventListener('click', wifiHost);
   $('wifiJoinBtn').addEventListener('click', wifiJoin);
