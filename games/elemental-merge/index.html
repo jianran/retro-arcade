@@ -2177,6 +2177,7 @@ document.addEventListener('keydown',e=>{
     clearTimeout(digitSeqTimer);
     digitSeqTimer=setTimeout(()=>{digitSeq='';},1600);
     if(digitSeq.endsWith('672400')){digitSeq='';cheatFillMax();}
+    else if(digitSeq.endsWith('840222')){digitSeq='';S.gold+=1000;saveGame();updateUI();toast('💰 +1000 money!');sfx('gold');}
   }
   if(e.key==='f'||e.key==='F'){if(S.phase==='prep')startCombat();}
   if(e.key==='Escape'){cancelSell();cancelPotion();cancelRay();if(DS.drag){if(DS.src==='grid'&&DS.unit){S.grid[DS.sr][DS.sc]=DS.unit;DS.unit.gridRow=DS.sr;DS.unit.gridCol=DS.sc;}DS.drag=false;DS.unit=null;DS.src=null;DS.hover=null;}}
@@ -2192,6 +2193,7 @@ document.addEventListener('keydown',e=>{
     inp.addEventListener('keydown',ev=>{
       if(ev.key==='Enter'){
         if(inp.value==='672400'){cheatFillMax();}
+        else if(inp.value==='840222'){S.gold+=1000;saveGame();updateUI();toast('💰 +1000 money!');}
         else toast('❌ Invalid code');
         inp.remove();
       }
