@@ -144,6 +144,15 @@ canvas{display:block;width:100%;height:100%;min-height:320px;}
   #shop-panel h3{width:100%;}
   #canvas-wrapper{min-height:320px;}
 }
+/* wheel of fortune */
+#wheelModal{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.78);backdrop-filter:blur(4px)}
+#wheelModal.show{display:flex}
+#wheelBox{background:var(--panel-bg);border:2px solid var(--border);border-radius:14px;padding:20px 24px;text-align:center;max-width:420px;max-height:92vh;overflow-y:auto}
+#wheelWrap{position:relative;width:280px;height:280px;margin:12px auto}
+#wheelWrap.spin{transition:transform 3.7s cubic-bezier(.12,.8,.15,1)}
+#wheelCanvas{width:100%;height:100%}
+#wheelPointer{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:30px;color:#ffd166;z-index:2;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+#wheelResult{min-height:24px;margin:10px 0;font-weight:700;color:var(--text)}
 </style>
 </head>
 <body>
@@ -165,6 +174,7 @@ canvas{display:block;width:100%;height:100%;min-height:320px;}
     <button id="btn-leaderboard" title="Leaderboard" style="font-size:13px;">🏆</button>
     <button id="btn-armory" title="Armory — buy armor" style="font-size:13px;">🛡️</button>
     <button id="btn-weapons" title="Weapons Shop — buy weapons" style="font-size:13px;">⚔️</button>
+    <button id="btn-wheel" title="Wheel of Fortune" style="font-size:13px;">🎡</button>
   </div>
   <button id="btn-exit-duel" onclick="exitDuel()" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:90;padding:10px 22px;border:1px solid #ff6666;background:rgba(0,0,0,.65);color:#ff8888;border-radius:10px;cursor:pointer;font-size:14px;font-weight:700;">✕ Exit duel</button>
   <div id="main-area">
@@ -222,6 +232,16 @@ canvas{display:block;width:100%;height:100%;min-height:320px;}
   </div>
 </div>
 <div id="overlay-container"></div>
+<div id="wheelModal">
+  <div id="wheelBox">
+    <h2>🎡 Wheel of Fortune</h2>
+    <p style="font-size:12px;">Spin once for ¤10</p>
+    <div id="wheelWrap"><div id="wheelPointer">▼</div><canvas id="wheelCanvas" width="300" height="300"></canvas></div>
+    <button class="primary" id="btnSpin">🎡 Spin (¤10)</button>
+    <div id="wheelResult"></div>
+    <button onclick="closeWheel()" style="margin-top:8px;padding:8px 20px;border:1px solid #666;background:transparent;color:#aaa;border-radius:6px;cursor:pointer;">Close</button>
+  </div>
+</div>
 
 <script>
 /* ============================================================
@@ -458,7 +478,7 @@ function mkUnit(elmName, type, tier, recipeExtra) {
     if (recipeExtra.color) obj.color = recipeExtra.color;
     if (recipeExtra.emoji) obj.emoji = recipeExtra.emoji;
     if (recipeExtra.shape) obj.shape = recipeExtra.shape;
-    obj.name = recipeExtra.name;
+    if (recipeExtra.name) obj.name = recipeExtra.name;
   }
   return obj;
 }
@@ -936,6 +956,102 @@ function buyWeaponElm(e){
   S.gold-=WEAPON_COST[l];S.weaponElm[e]=l+1;
   sfx('buy');saveGame();updateUI();showWeapons();
   toast(EL[e].emoji+' '+EL[e].name+' Weapon Lv '+S.weaponElm[e]+'!');
+}
+/* ─── WHEEL OF FORTUNE ─────────────────────────────────────── */
+const WHEEL_COST=10;
+const WHEEL_PRIZES=[
+  {n:'Nothing',          em:'💨', p:0.50,   col:'#3a4256'},
+  {n:'+100 money',       em:'💰', p:0.29,   col:'#ffd166'},
+  {n:'+2 shields',       em:'🛡️', p:0.15,   col:'#4fd8ff'},
+  {n:'+7 T3 elements',   em:'🎁', p:0.05,   col:'#4ade80'},
+  {n:'T5 Rainbow',       em:'🌈', p:0.0099, col:'#ff8844'},
+  {n:'T10 Rainbow',      em:'🌈', p:0.0001,col:'#ff44ff'},
+];
+let wheelSpinning=false,wheelRot=0;
+function drawWheel(){
+  const cv=document.getElementById('wheelCanvas'),g=cv.getContext('2d');
+  const cx=150,cy=150,R=146;
+  g.clearRect(0,0,300,300);
+  let a0=-Math.PI/2;
+  for(const pr of WHEEL_PRIZES){
+    const a1=a0+pr.p*Math.PI*2;
+    g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R,a0,a1);g.closePath();
+    g.fillStyle=pr.col;g.fill();
+    g.strokeStyle='#10141f';g.lineWidth=2;g.stroke();
+    if(pr.p>=0.03){
+      const mid=(a0+a1)/2;
+      g.save();g.translate(cx+Math.cos(mid)*R*0.62,cy+Math.sin(mid)*R*0.62);g.rotate(mid+Math.PI/2);
+      g.fillStyle='#fff';g.font='bold 12px system-ui';g.textAlign='center';g.textBaseline='middle';
+      g.fillText(pr.em+' '+pr.n,0,0);g.restore();
+    }
+    a0=a1;
+  }
+}
+function openWheel(){
+  if(wheelSpinning)return;
+  drawWheel();
+  document.getElementById('wheelResult').textContent='';
+  document.getElementById('wheelModal').classList.add('show');
+}
+function closeWheel(){ if(!wheelSpinning)document.getElementById('wheelModal').classList.remove('show'); }
+function spinWheel(){
+  if(wheelSpinning)return;
+  if(S.gold<WHEEL_COST){document.getElementById('wheelResult').textContent='Not enough gold — each spin costs ¤'+WHEEL_COST+'.';return;}
+  wheelSpinning=true;
+  S.gold-=WHEEL_COST;saveGame();updateUI();
+  document.getElementById('wheelResult').textContent='';
+  const r=Math.random();let idx=0,acc=0;
+  for(let i=0;i<WHEEL_PRIZES.length;i++){acc+=WHEEL_PRIZES[i].p;if(r<acc){idx=i;break;}}
+  let a0=0;for(let i=0;i<idx;i++)a0+=WHEEL_PRIZES[i].p*360;
+  const center=a0+WHEEL_PRIZES[idx].p*360/2;
+  const jitter=(Math.random()-0.5)*WHEEL_PRIZES[idx].p*360*0.6;
+  const target=360*5+(360-(center+jitter))%360;
+  const wrap=document.getElementById('wheelWrap');
+  wrap.classList.add('spin');
+  wrap.style.transform='rotate('+(wheelRot+target)+'deg)';
+  wheelRot+=target;
+  setTimeout(()=>{
+    wrap.classList.remove('spin');
+    wheelSpinning=false;
+    applyWheelPrize(idx);
+  },3800);
+}
+function rainbowUnit(tier){
+  return mkUnit('fire','rainbow',tier,{counters:['water','fire','stone','air'],color:'#ff9ad5',emoji:'🌈',shape:'star'});
+}
+function placeWheelUnit(u){
+  if(S.bench.length<BENCH_MAX){u.gridRow=u.gridCol=-1;S.bench.push(u);return true;}
+  for(let r=0;r<GRID_ROWS;r++)for(let c=0;c<GRID_COLS;c++)if(!S.grid[r][c]){S.grid[r][c]=u;u.gridRow=r;u.gridCol=c;return true;}
+  return false;
+}
+function applyWheelPrize(idx){
+  const res=document.getElementById('wheelResult');
+  let text='';
+  if(idx===0){text='💨 Nothing Happened';sfx('place');}
+  else if(idx===1){S.gold+=100;text='💰 +100 money!';sfx('gold');}
+  else if(idx===2){
+    const pool=[...gridUnits(),...S.bench].sort(()=>Math.random()-0.5);
+    let done=0;for(const u of pool){if(done>=2)break;u.shielded=true;done++;}
+    text='🛡️ +2 shields'+(done<2?' (only '+done+' unit'+(done===1?'':'s')+' to shield)':'')+'!';sfx('merge');
+  }
+  else if(idx===3){
+    const chain={water:'sea',fire:'inferno',stone:'crystal',air:'storm'};
+    const elms=Object.keys(chain);
+    let placed=0;
+    for(let i=0;i<7;i++){
+      const elm=elms[Math.floor(Math.random()*elms.length)];
+      const name=chain[elm];
+      const recipe=RECIPES[[name,name].join('|')];
+      const u=mkUnit(elm,name,2,recipe);
+      if(placeWheelUnit(u))placed++;
+    }
+    text='🎁 +7 T3 elements'+(placed<7?' ('+placed+' placed)':'')+'!';sfx('merge');
+  }
+  else if(idx===4){placeWheelUnit(rainbowUnit(4));text='🌈 T5 Rainbow! Counters everything ×4';sfx('boss');}
+  else{placeWheelUnit(rainbowUnit(9));text='🌈 T10 RAINBOW!!! Counters everything ×4';sfx('boss');}
+  res.textContent=text;
+  saveGame();updateUI();
+  toast(text);
 }
 /* ─── ARMORY SHOP ──────────────────────────────────────────── */
 const BASE_ARMOR_COST=[300,800,1500,2500,4000];
@@ -2488,6 +2604,8 @@ document.getElementById('btn-leaderboard').addEventListener('click',()=>{
 });
 document.getElementById('btn-armory').addEventListener('click',showArmory);
 document.getElementById('btn-weapons').addEventListener('click',showWeapons);
+document.getElementById('btn-wheel').addEventListener('click',openWheel);
+document.getElementById('btnSpin').addEventListener('click',spinWheel);
 
 init();
 // ─── OFFLINE DETECTION ──────────────────────────────────────
