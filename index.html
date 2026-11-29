@@ -285,7 +285,7 @@ footer code{background:rgba(255,255,255,.07);border:1px solid var(--border);bord
     <div class="loader" id="loader">Loading…</div>
     <iframe id="frame" allow="autoplay; fullscreen; gamepad; encrypted-media" allowfullscreen title="Game"></iframe>
   </div>
-  <div class="player-hint">Keys go straight to the game · click ✕ EXIT to leave</div>
+  <div class="player-hint">Keys go straight to the game · ESC exits back to the arcade</div>
 </div>
 
 <div class="shop" id="shop" hidden>
@@ -645,6 +645,17 @@ frame.addEventListener("load", () => {
     // Hand keyboard focus straight to the game so its keys (P, F, G, 672400…)
     // work the moment it loads, without a click inside first.
     try { frame.contentWindow.focus(); } catch (e) {}
+    // Consistent ESC handling: ESC always exits back to the lobby. The
+    // capture listener runs before the game's own key handlers, so every
+    // game behaves the same. (Typing in an input still lets ESC close it.)
+    try {
+      frame.contentWindow.addEventListener("keydown", e => {
+        if (e.key !== "Escape") return;
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+        e.stopImmediatePropagation();
+        exit();
+      }, true);
+    } catch (e) {}
   } else {
     // Exiting: the about:blank navigation would keep the iframe focused and
     // swallow lobby shortcut keys — take focus back once it has committed.
