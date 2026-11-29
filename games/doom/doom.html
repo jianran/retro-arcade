@@ -572,6 +572,7 @@ const UNLOCK_WEIGHTS = {
 
 };
 const CHAR_ORDER = ['Ranger', 'Lil', 'Roi', 'Fay', 'Kili', 'Nibe', 'Yuosane', 'Umbra', 'Titan', 'Blaze', 'Peck', 'Slim', 'Bounce', 'Whisper', 'Gusty', 'Austus', 'Lucy Ray', 'Susie Ray', 'Oosie Ray', 'Funulikas', 'Miko', 'Pip', 'Nyla', 'Vespa', 'Snappy', 'Twinkle', 'Gloom', 'Flora', 'Rumble', 'Vale', 'Tora', 'Mizu', 'Grimm', 'Pixel', 'Bolo', 'Saki', 'Reaper', 'Crescent', 'Pounce', 'Splash', 'Shade', 'Whirl', 'Zephyr', 'Ignis', 'Rocko', 'Venom', 'Echo', 'Nova', 'Aurora', 'Pyro', 'Storm', 'Tundra', 'Prism', 'Havoc', 'Voltar', 'Glacia', 'Graviton', 'Mirage', 'Doom', 'Titanus', 'Krakena', 'Valor', 'Cyclonia', 'Seraphim', 'Astra', 'Null', 'Helios', 'Wraith', 'Eternia', 'Abyss', 'Phantom', 'Stellaris', 'Warden', 'Grimheart', 'Zenith', 'Bram', 'Cobble', 'Dune', 'Fern', 'Grit', 'Hazel', 'Juno', 'Lumen', 'Moss', 'Pebble', 'Quill', 'Rustle', 'Ash', 'Brook', 'Cinder', 'Drift', 'Ember', 'Flint', 'Ivy', 'Lark', 'Marble', 'Thistle', 'Banshee', 'Cobalt', 'Dagger', 'Falcon', 'Howl', 'Magma', 'Onyx', 'Rook', 'Sable', 'Vex', 'Arcadia', 'Bellatrix', 'Corvus', 'Draven', 'Eclipse', 'Frostbite', 'Nightshade', 'Solstice', 'Aetherion', 'Bahamut', 'Chimera', 'Leviathan', 'Nyx', 'Osiris', 'Apollyon', 'Exodia', 'Morrigan', 'Oblivion'];
+
 const CHARS = {
   Ranger: {
     name: 'Ranger', rarity: 'common', body: '#4f9d5d', trim: '#d8e8d0',
@@ -1325,6 +1326,10 @@ const CHARS = {
     specialDesc: 'Freeze time briefly around your rivals.',
   },
 };
+// keep the roster grouped by rarity: commons first, godlike last
+const RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'godlike'];
+CHAR_ORDER.sort((a, b) => RARITY_ORDER.indexOf(CHARS[a].rarity) - RARITY_ORDER.indexOf(CHARS[b].rarity));
+
 
 /* ---------- save ---------- */
 const SAVE_KEY = 'arena-brawl-save-v1';
