@@ -150,7 +150,7 @@ canvas{display:block;width:100%;height:100%;min-height:320px;}
 #wheelBox{background:var(--panel-bg);border:2px solid var(--border);border-radius:18px;padding:20px 24px;text-align:center;max-width:440px;max-height:92vh;overflow-y:auto;box-shadow:0 0 60px rgba(255,209,102,.15),0 10px 40px rgba(0,0,0,.6)}
 #wheelWrap{position:relative;width:280px;height:280px;margin:14px auto;overflow:hidden;filter:drop-shadow(0 8px 22px rgba(0,0,0,.55))}
 #wheelWrap.spin{transition:transform 3.7s cubic-bezier(.12,.8,.15,1)}
-#wheelCanvas{width:280px;height:280px;display:block;border-radius:50%;pointer-events:none}
+#wheelCanvas{width:280px;height:280px;min-height:0;display:block;border-radius:50%;pointer-events:none}
 #wheelPointer{position:absolute;top:-16px;left:50%;transform:translateX(-50%);z-index:2}
 #wheelPointer .tip{width:0;height:0;margin:0 auto;border-left:13px solid transparent;border-right:13px solid transparent;border-top:26px solid #ffd166;filter:drop-shadow(0 3px 5px rgba(0,0,0,.65))}
 #wheelPointer .dot{width:16px;height:16px;margin:-24px auto 0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#e0a02c);border:2px solid #8a6523}
@@ -238,7 +238,7 @@ canvas{display:block;width:100%;height:100%;min-height:320px;}
   <div id="wheelBox">
     <h2>🎡 Wheel of Fortune</h2>
     <p style="font-size:12px;">Spin once for ¤10</p>
-    <div id="wheelWrap"><div id="wheelPointer"><div class="tip"></div><div class="dot"></div></div><canvas id="wheelCanvas" width="300" height="300"></canvas></div>
+    <div id="wheelWrap"><div id="wheelPointer"><div class="tip"></div><div class="dot"></div></div><canvas id="wheelCanvas" width="280" height="280" style="width:280px;height:280px;min-height:0"></canvas></div>
     <button class="primary" id="btnSpin">🎡 Spin (¤10)</button>
     <div id="wheelResult"></div>
     <button onclick="closeWheel()" style="margin-top:8px;padding:8px 20px;border:1px solid #666;background:transparent;color:#aaa;border-radius:6px;cursor:pointer;">Close</button>
@@ -978,7 +978,7 @@ function shade(hex,amt){
 }
 function drawWheel(){
   const cv=document.getElementById('wheelCanvas'),g=cv.getContext('2d');
-  const cx=150,cy=150,R=138,rim=11;
+  const cx=140,cy=140,R=128,rim=11;
   g.clearRect(0,0,300,300);
   // golden rim
   g.beginPath();g.arc(cx,cy,R+rim,0,7);
@@ -994,40 +994,16 @@ function drawWheel(){
     g.beginPath();g.arc(px,py,3.4,0,7);
     g.fillStyle=i%2?'#fff3d6':'#b8860b';g.fill();
   }
-  // segments with radial shading
+  // segments with radial shading — plain, no text or emojis
   let a0=-Math.PI/2;
   WHEEL_PRIZES.forEach((pr,i)=>{
     const a1=a0+pr.p*Math.PI*2;
-    const mid=(a0+a1)/2;
     g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R,a0,a1);g.closePath();
     const grad=g.createRadialGradient(cx,cy,R*0.15,cx,cy,R);
     grad.addColorStop(0,shade(pr.col,26));
     grad.addColorStop(1,i%2?shade(pr.col,-26):shade(pr.col,-12));
     g.fillStyle=grad;g.fill();
     g.strokeStyle='#10141f';g.lineWidth=2;g.stroke();
-    if(pr.p>=0.03){
-      const words=pr.n.split(' ');
-      g.save();g.translate(cx,cy);g.rotate(mid);
-      g.textAlign='center';g.textBaseline='middle';
-      g.font='20px system-ui';
-      g.fillText(pr.em,0,-R*0.52);
-      g.font='bold 11.5px system-ui';
-      g.lineWidth=3;g.strokeStyle='rgba(10,14,26,.85)';
-      const l1=words.slice(0,2).join(' '),l2=words.slice(2).join(' ');
-      if(l2){
-        g.strokeText(l1,0,-R*0.30);g.fillStyle='#fff';g.fillText(l1,0,-R*0.30);
-        g.strokeText(l2,0,-R*0.30+14);g.fillText(l2,0,-R*0.30+14);
-      }else{
-        g.strokeText(l1,0,-R*0.24);g.fillStyle='#fff';g.fillText(l1,0,-R*0.24);
-      }
-      g.restore();
-    }else{
-      // sliver segments: a small emoji at the rim marks the rainbow wedge
-      g.save();g.translate(cx+Math.cos(mid)*R*0.9,cy+Math.sin(mid)*R*0.9);g.rotate(mid+Math.PI/2);
-      g.font='11px system-ui';g.textAlign='center';g.textBaseline='middle';
-      g.fillText(pr.em,0,0);
-      g.restore();
-    }
     a0=a1;
   });
   // inner shading ring + glossy highlight
