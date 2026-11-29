@@ -229,7 +229,12 @@ canvas{display:block;width:100%;height:100%;min-height:320px;}
 
 // ─── CONSTANTS ──────────────────────────────────────────────
 const GRID_ROWS = 4, GRID_COLS = 5, BENCH_MAX = 6, BASE_MAX_HP = 100;
-const COUNTER_DMG = 2.0;   // Bonus damage multiplier for counters
+const COUNTER_DMG = 2.0;   // Bonus damage multiplier for hybrid counters
+const PURE_COUNTER_DMG = 4.0;   // pure elements counter for x4
+function counterMult(u, targetElm){
+  if(!countersElm(u,targetElm))return 1;
+  return u.isHybrid ? COUNTER_DMG : PURE_COUNTER_DMG;
+}
 const ATK_RANGE = 4;       // Grid cells ahead a unit can attack
 const TIER_HP = [1, 1.5, 2.2, 3.2, 4.5, 6.5, 9.0, 13, 18, 25, 34, 46, 62, 84, 113, 152, 205, 277, 374, 505, 682];
 const TIER_ATK = [1, 1.4, 2.0, 2.8, 4.0, 5.5, 7.5, 10, 14, 20, 27, 37, 50, 68, 92, 124, 168, 227, 307, 415, 560];
@@ -2112,7 +2117,7 @@ function updCombat(dt){
         const d=rd*100+Math.abs(cd);if(d<bd){bd=d;best=e;}
       }
       if(best){
-        let dmg=u.atk;const crit=countersElm(u,best.element);if(crit)dmg=Math.floor(dmg*COUNTER_DMG);
+        let dmg=u.atk;const crit=countersElm(u,best.element);if(crit)dmg=Math.floor(dmg*counterMult(u,best.element));
         best.hp-=dmg;
         const ex=cW-best.x,ey=gOY+best.row*CS+CS/2;
         dmgNum(ex,ey-10,dmg,crit);atkLine(ux,uy,ex,ey,uColor(u));
@@ -2145,7 +2150,7 @@ function updCombat(dt){
           const d=rd*100+dist;if(d<bd){bd=d;best=ou;}
         }
         if(best){
-          let dmg=u.atk;const crit=countersElm(u,best.element);if(crit)dmg=Math.floor(dmg*COUNTER_DMG);
+          let dmg=u.atk;const crit=countersElm(u,best.element);if(crit)dmg=Math.floor(dmg*counterMult(u,best.element));
           best.hp-=dmg;
           const ox=gOX+(GRID_COLS-1-best.gridCol)*CS+CS/2,oy=gOY+best.gridRow*CS+CS/2;
           dmgNum(ox,oy-10,dmg,crit);atkLine(ux,uy,ox,oy,uColor(u));
@@ -2170,7 +2175,7 @@ function updCombat(dt){
           const d=rd*100+dist;if(d<bd){bd=d;best=u;}
         }
         if(best){
-          let dmg=ou.atk;if(EL[ou.element]?.counters?.includes(best.element))dmg=Math.floor(dmg*COUNTER_DMG);
+          let dmg=ou.atk;if((ou.counters||[]).includes(best.element))dmg=Math.floor(dmg*counterMult(ou,best.element));
           const ux=gOX+best.gridCol*CS+CS/2,uy=gOY+best.gridRow*CS+CS/2;
           if(best.shielded){best.shielded=false;S.damageNumbers.push({x:ux,y:uy-20,text:'🛡️ BLOCKED!',life:.8,max:.8,color:'#ccaa44',size:13});pSpawn(ux,uy,'#ccaa44',8);}
           else{dmg=Math.max(1,Math.floor(dmg*unitArmorMult(best)));best.hp-=dmg;dmgNum(ux,uy-10,dmg);}
@@ -2262,7 +2267,7 @@ function updCombat(dt){
       }
       if(best){
         const ux=gOX+best.gridCol*CS+CS/2,uy=gOY+best.gridRow*CS+CS/2;
-        let dmg=e.atk;if(EL[e.element]?.counters?.includes(best.element))dmg=Math.floor(dmg*COUNTER_DMG);
+        let dmg=e.atk;if(EL[e.element]?.counters?.includes(best.element))dmg=Math.floor(dmg*PURE_COUNTER_DMG);   // wave enemies are pure: x4
         // Shield blocks all damage
         if(best.shielded){best.shielded=false;dmg=0;dmgNum(ux,uy-10,0);S.damageNumbers.push({x:ux,y:uy-20,text:'🛡️ BLOCKED!',life:.8,max:.8,color:'#ccaa44',size:13});pSpawn(ux,uy,'#ccaa44',8);}
         else{dmg=Math.max(1,Math.floor(dmg*unitArmorMult(best)));best.hp-=dmg;dmgNum(ux,uy-10,dmg);}
@@ -2388,7 +2393,7 @@ function showTutorial(){
       <p><b>2. Place on grid</b> — Drag from bench to the 4×5 grid.</p>
       <p><b>3. Merge!</b> — Drag identical units onto each other to evolve them (T1→T2→...→T10). Cross-element merges create hybrids.</p>
       <p><b>4. Fight!</b> — Press ⚔️ Fight to battle the enemy wave. Your units auto-attack.</p>
-      <p><b>Counters:</b> 💧Water>🔥Fire  🔥Fire>💨Air  🪨Stone>💧Water  💨Air>🪨Stone (2× damage!)</p>
+      <p><b>Counters:</b> 💧Water>🔥Fire  🔥Fire>💨Air  🪨Stone>💧Water  💨Air>🪨Stone (pure = 4× damage! hybrids keep 2×)</p>
       <p><b>Special abilities</b> charge during combat — watch the bar under each unit.</p>
       <p><b>Bosses</b> every 10 waves. 💀 Death Rays (200g) kill enemies instantly.</p>
       <p style="text-align:center;color:var(--text-dim);">💰 Win=50g | Lose=25g | 🧪 Potions heal 50% | G=debug code</p>
@@ -2404,7 +2409,7 @@ function showUnitInfo(u){
       <div style="font-size:24px;text-align:center;">${uEmoji(u)} ${u.name} ${'★'.repeat(Math.min(u.tier+1,4))+(u.tier>=4?' T'+(u.tier+1):'')}</div>
       <p>❤️ HP: <b>${u.hp}/${u.maxHp}</b> | ⚔️ ATK: <b>${u.atk}</b> | ⏱️ Speed: <b>${u.speed}s</b></p>
       <p>🛡️ Element: <b>${u.elements.map(e=>EL[e].name).join(' + ')}</b> ${u.isHybrid?'(Hybrid)':''}</p>
-      <p>🎯 Counters: <b>${counters.map(c=>EL[c]?.name||c).join(', ')}</b> (2× damage)</p>
+      <p>🎯 Counters: <b>${counters.map(c=>EL[c]?.name||c).join(', ')}</b> (${u.isHybrid?'2×':'4×'} damage)</p>
       ${ab?`<p>✨ Special: <b>${ab.icon} ${ab.name}</b> — ${ab.desc} (CD: ${(ab.cd*Math.max(0.35,1-u.tier*0.07)).toFixed(1)}s)</p>`:''}
       <p>⭐ XP: ${u.xp} | Tier ${Math.min(u.tier+1,20)}/20</p>
       ${(S.armorElm&&S.armorElm[u.element])?'<p>🛡️ Armor: -'+10*(S.armorElm[u.element])+'% damage taken</p>':''}
