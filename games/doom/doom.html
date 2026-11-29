@@ -321,6 +321,17 @@
     <button class="tpause" id="tpause">⏸</button>
   </div>
 
+  <div class="screen" id="scrName" hidden>
+    <div class="panel">
+      <h1 class="logo">DOOM</h1>
+      <p class="tagline">Welcome, pilot. What should we call you?</p>
+      <div style="margin:18px 0;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <input id="nameInput" class="searchbox" style="max-width:260px;margin:0;text-align:center;" maxlength="16" placeholder="Your name…" autocomplete="off">
+        <button class="btn primary" id="nameGo">Let's go! ▶</button>
+      </div>
+    </div>
+  </div>
+
   <div class="screen" id="scrMenu">
     <div class="panel">
       <h1 class="logo">DOOM</h1>
@@ -329,6 +340,7 @@
         <span class="chip gold">🏆 Wins <b id="mWins">0</b></span>
         <span class="chip neutral">⭐ Champions <b id="mOwned">1/125</b></span>
         <span class="chip neutral">💀 Rival power <b id="mPower">+0%</b></span>
+        <span class="chip neutral" id="nameChip" title="Click to change your name">👤 <b id="mName">Pilot</b></span>
       </div>
       <div class="mbtns">
         <button class="btn primary" id="goDuel">⚔️ Duel — one rival</button>
@@ -1338,7 +1350,7 @@ CHAR_ORDER.sort((a, b) => RARITY_ORDER.indexOf(CHARS[a].rarity) - RARITY_ORDER.i
 
 /* ---------- save ---------- */
 const SAVE_KEY = 'arena-brawl-save-v1';
-let save = { unlocked: ['Roi'], wins: 0, mute: false, autoShoot: true, levels: {} };
+let save = { unlocked: ['Roi'], wins: 0, mute: false, autoShoot: true, levels: {}, name: '' };
 function loadSave(){
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -1350,6 +1362,7 @@ function loadSave(){
         mute: !!s.mute,
         autoShoot: s.autoShoot !== false,
         levels: (s.levels && typeof s.levels === 'object') ? s.levels : {},
+        name: typeof s.name === 'string' ? s.name : '',
       };
     }
   } catch(e){}
@@ -1375,7 +1388,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 const touchCapable = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const $ = id => document.getElementById(id);
 const hudEl = $('hud'), bannerEl = $('banner'), flashEl = $('flash');
-const screens = [$('scrMenu'), $('scrSelect'), $('scrRoster'), $('scrResult'), $('scrPause'), $('scrWifi')];
+const screens = [$('scrMenu'), $('scrSelect'), $('scrRoster'), $('scrResult'), $('scrPause'), $('scrWifi'), $('scrName')];
 const keys = {};
 const touchJoy = { p1: { mx: 0, my: 0 } };
 const touchEl = $('touch');
@@ -2544,7 +2557,7 @@ function wifiWire(dc){
   dc.onopen = () => {
     wifi.connected = true;
     wifiStatus('Connected! Waiting for the duel to start…');
-    try { dc.send(JSON.stringify({ t: 'hello', id: wifi.myId, lvl: levelMult(wifi.myId), name: CHARS[wifi.myId].name })); } catch (e) {}
+    try { dc.send(JSON.stringify({ t: 'hello', id: wifi.myId, lvl: levelMult(wifi.myId), name: CHARS[wifi.myId].name, pilot: save.name || 'Pilot' })); } catch (e) {}
     // the guest streams inputs (keys + touch joystick); the host streams snapshots
     clearInterval(wifi.inTimer);
     wifi.inTimer = setInterval(() => {
@@ -2567,7 +2580,7 @@ function wifiWire(dc){
     if (m.t === 'hello'){
       wifi.oppId = m.id; wifi.oppLvlMult = m.lvl || 1; wifi.oppName = m.name;
       if (wifi.isHost){
-        wifiStatus('Opponent ready — starting the duel!');
+        wifiStatus('Opponent ready — ' + (m.pilot || 'Pilot') + ' (' + (m.name || '') + ')! Starting…');
         try { dc.send(JSON.stringify({ t: 'start' })); } catch (e) {}
         startWifiDuel();
       }
@@ -3183,7 +3196,7 @@ function updateHUD(){
 }
 
 function showScreen(name){
-  const map = { menu: 0, select: 1, roster: 2, result: 3, paused: 4, wifi: 5 };
+  const map = { menu: 0, select: 1, roster: 2, result: 3, paused: 4, wifi: 5, name: 6 };
   screens.forEach((s, i) => s.hidden = i !== map[name]);
 }
 
@@ -3346,6 +3359,7 @@ function updateMenuStats(){
   $('mWins').textContent = save.wins;
   $('mOwned').textContent = save.unlocked.length + '/125';
   $('mPower').textContent = '+' + Math.round((diff() - 1) * 100) + '%';
+  $('mName').textContent = save.name || 'Pilot';
 }
 
 function openSelect(mode){
@@ -3442,6 +3456,19 @@ function wireEvents(){
     showScreen('wifi');
   });
   $('wifiSearch').addEventListener('input', e => fillWifiChamps(e.target.value));
+  $('nameGo').addEventListener('click', () => {
+    let n = $('nameInput').value.trim().slice(0, 16);
+    if (!n) n = 'Pilot';
+    save.name = n;
+    persist();
+    updateMenuStats();
+    goMenu();
+  });
+  $('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('nameGo').click(); });
+  $('nameChip').addEventListener('click', () => {
+    $('nameInput').value = save.name || '';
+    showScreen('name');
+  });
   $('selSearch').addEventListener('input', e => { selSearch = e.target.value; updateSelectScreen(); });
   $('rosterSearch').addEventListener('input', e => { buildGrid($('rosterGrid'), false, null, e.target.value); });
   $('wifiBack').addEventListener('click', goMenu);
@@ -3470,7 +3497,7 @@ function wireEvents(){
     clearTimeout(resetTimer); resetArmed = false;
     $('btnReset').textContent = 'Reset save';
     try { localStorage.removeItem(SAVE_KEY); } catch(e){}
-    save = { unlocked: ['Roi'], wins: 0, mute: save.mute, autoShoot: true, levels: {} };
+    save = { unlocked: ['Roi'], wins: 0, mute: save.mute, autoShoot: true, levels: {}, name: '' };
     persist();
     updateMenuStats();
     AudioFX.click();
@@ -3600,6 +3627,7 @@ $('btnMute').textContent = save.mute ? '🔇 Sound off' : '🔊 Sound on';
 updateAutoUI();
 wireEvents();
 updateMenuStats();
+if (!save.name) showScreen('name');
 requestAnimationFrame(frame);
 
 /* debug hooks (for automated testing) */
