@@ -1360,11 +1360,11 @@ CHAR_ORDER.sort((a, b) => RARITY_ORDER.indexOf(CHARS[a].rarity) - RARITY_ORDER.i
 
 /* ---------- save ---------- */
 const SAVE_KEY = 'arena-brawl-save-v1';
-let save = { unlocked: ['Roi'], wins: 0, mute: false, autoShoot: true, levels: {}, name: '' };
+let save = { unlocked: ['Ranger'], wins: 0, mute: false, autoShoot: true, levels: {}, name: '' };
 function loadSave(){
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (s && Array.isArray(s.unlocked) && s.unlocked.includes('Roi')){
+    if (s && Array.isArray(s.unlocked) && s.unlocked.some(id => CHARS[id])){
       const mapped = s.unlocked.map(id => (id === 'Yosane' ? 'Yuosane' : id));
       save = {
         unlocked: mapped.filter(id => CHARS[id]),
@@ -1385,7 +1385,7 @@ function levelMult(id){ return 1 + (levelOf(id) - 1) * 0.08; }
 let uiScreen = 'menu';           // menu | select | roster | fight | over | paused
 let battleMode = null;           // duel | brawl
 let selectedId = null;
-let lastFight = { mode: null, p1: 'Roi' };
+let lastFight = { mode: null, p1: 'Ranger' };
 let fighters = [], projectiles = [], particles = [], rings = [], dmgNums = [];
 let beams = [], bolts = [], zones = [];
 let introT = 0, banner2Shown = false, pendingEnd = null, spectating = false;
@@ -3632,7 +3632,7 @@ function wireEvents(){
     clearTimeout(resetTimer); resetArmed = false;
     $('btnReset').textContent = 'Reset save';
     try { localStorage.removeItem(SAVE_KEY); } catch(e){}
-    save = { unlocked: ['Roi'], wins: 0, mute: save.mute, autoShoot: true, levels: {}, name: '' };
+    save = { unlocked: ['Ranger'], wins: 0, mute: save.mute, autoShoot: true, levels: {}, name: '' };
     persist();
     updateMenuStats();
     AudioFX.click();
