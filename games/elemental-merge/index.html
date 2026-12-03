@@ -492,8 +492,8 @@ function createBasic(elm) { return mkUnit(elm, EL[elm].name.toLowerCase(), 0, nu
 
 function mergeResult(a, b) {
   // Beyond the recipe chain (T9+), two identical max-rank units keep
-  // merging one tier at a time, all the way to T20.
-  if (a.unitType===b.unitType && a.tier>=9 && a.tier<TIER_MAX) {
+  // merging one tier at a time, all the way to T20. Rainbows merge at any tier.
+  if (a.unitType===b.unitType && a.tier<TIER_MAX && (a.unitType==='rainbow' || a.tier>=9)) {
     const t=a.tier+1;
     const unit=mkUnit(a.element, a.unitType, t, {
       isHybrid: a.isHybrid, elements: a.elements, counters: a.counters,
@@ -534,7 +534,7 @@ function crossElementRecipe(a, b) {
 
 function canMerge(a, b) {
   if (!a || !b || a.id===b.id) return false;
-  if (a.unitType===b.unitType && a.tier>=9 && a.tier<TIER_MAX) return true;
+  if (a.unitType===b.unitType && a.tier<TIER_MAX && (a.unitType==='rainbow' || a.tier>=9)) return true;
   const keys = [a.unitType, b.unitType].sort();
   return !!RECIPES[keys[0]+'|'+keys[1]] || !!crossElementRecipe(a, b);
 }
@@ -965,12 +965,12 @@ function buyWeaponElm(e){
 /* ─── WHEEL OF FORTUNE ─────────────────────────────────────── */
 const WHEEL_COST=10;
 const WHEEL_PRIZES=[
-  {n:'Nothing',          em:'💨', p:0.50,   col:'#3a4256'},
-  {n:'+100 money',       em:'💰', p:0.29,   col:'#ffd166'},
-  {n:'+2 shields',       em:'🛡️', p:0.15,   col:'#4fd8ff'},
-  {n:'+7 T3 elements',   em:'🎁', p:0.05,   col:'#4ade80'},
-  {n:'T5 Rainbow',       em:'🌈', p:0.0099, col:'#ff8844'},
-  {n:'T10 Rainbow',      em:'🌈', p:0.0001,col:'#ff44ff'},
+  {n:'Nothing',          em:'💨', p:0.75,    col:'#3a4256'},
+  {n:'+30 money',        em:'💰', p:0.145,   col:'#ffd166'},
+  {n:'+2 shields',       em:'🛡️', p:0.075,   col:'#4fd8ff'},
+  {n:'+7 T3 elements',   em:'🎁', p:0.025,   col:'#4ade80'},
+  {n:'T5 Rainbow',       em:'🌈', p:0.00495, col:'#ff8844'},
+  {n:'T10 Rainbow',      em:'🌈', p:0.00005,col:'#ff44ff'},
 ];
 let wheelSpinning=false,wheelRot=0;
 function shade(hex,amt){
@@ -1061,7 +1061,7 @@ function rollWheel(){
 }
 function grantPrize(idx){
   if(idx===0)return {nothing:1};
-  if(idx===1){S.gold+=100;return {money:100};}
+  if(idx===1){S.gold+=30;return {money:30};}
   if(idx===2){
     const pool=[...gridUnits(),...S.bench].sort(()=>Math.random()-0.5);
     let done=0;for(const u of pool){if(done>=2)break;u.shielded=true;done++;}
@@ -1088,7 +1088,7 @@ function applyWheelPrize(idx){
   const g=grantPrize(idx);
   let text='';
   if(g.nothing)text='💨 Nothing Happened';
-  else if(g.money)text='💰 +100 money!';
+  else if(g.money)text='💰 +30 money!';
   else if(g.shields!==undefined)text='🛡️ +2 shields'+(g.shields<2?' (only '+g.shields+' unit'+(g.shields===1?'':'s')+' to shield)':'')+'!';
   else if(g.t3!==undefined)text='🎁 +7 T3 elements'+(g.t3<7?' ('+g.t3+' placed)':'')+'!';
   else if(g.rainbow===4)text='🌈 T5 Rainbow! Counters everything ×4';
