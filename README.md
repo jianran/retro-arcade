@@ -1,6 +1,6 @@
 # Retro Arcade
 
-A neon arcade hub — 13 games, one cabinet. Open `index.html` and play.
+A neon arcade hub — 14 games, one cabinet. Open `index.html` and play.
 
 ## Games
 
@@ -19,6 +19,7 @@ A neon arcade hub — 13 games, one cabinet. Open `index.html` and play.
 | 11 | 🐉 Creature Clash | Draft a trio and battle with attribute matchups — attack, swap, self-destruct |
 | 12 | 🐲 Dragon Flight | Flappy dragon — dodge obstacles, grab rings, solo or up to 3 players |
 | 13 | 🚀 Rocket Forge | Design rockets from parts, fly to the Kármán line — heat, debris, parachute landing |
+| 14 | 🐠 Aquarium Empire | Feed 41 fish species, open mystery packs, grow an idle empire — works fully offline |
 
 ## Tokens
 
@@ -37,4 +38,4 @@ Double-click `index.html`, or serve it:
 bash start.sh          # → http://127.0.0.1:8137/
 ```
 
-Keys `1`–`13` launch games from the hub.
+Keys `1`–`14` launch games from the hub.
