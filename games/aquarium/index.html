@@ -78,6 +78,19 @@ canvas { display: block; touch-action: none; }
   background: rgba(6, 36, 48, 0.7); color: #ffd65a; font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
 .dex-sell:hover:not(:disabled) { background: rgba(255, 214, 90, 0.18); }
 .dex-sell:disabled { opacity: 0.4; cursor: default; pointer-events: none; }
+#vipPanel { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(380px, 92vw); max-height: 72vh;
+  z-index: 40; box-sizing: border-box; padding: 12px; border-radius: 16px; overflow-y: auto;
+  background: rgba(5, 30, 42, 0.97); border: 1px solid rgba(160, 230, 255, 0.25); backdrop-filter: blur(10px); }
+.vip-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; font-weight: 800; }
+.vip-sub { font-size: 12px; color: #8fe6ff; margin-bottom: 8px; }
+.vip-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 4px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06); cursor: pointer; font-size: 13px; }
+.vip-row:hover { background: rgba(255, 214, 90, 0.12); }
+.vip-emoji { font-size: 20px; }
+.vip-name { flex: 1; font-weight: 600; }
+.vip-num { color: #ffd65a; }
+.vip-row .hunger-track { flex: 0 0 90px; }
+.vip-pct { min-width: 36px; text-align: right; font-variant-numeric: tabular-nums; }
 #dex .dex-row:hover { background: rgba(255, 255, 255, 0.05); }
 #shop::-webkit-scrollbar { width: 8px; }
 #shop::-webkit-scrollbar-thumb { background: rgba(160, 230, 255, 0.25); border-radius: 4px; }
@@ -169,7 +182,7 @@ canvas { display: block; touch-action: none; }
     { id: 'angelfish',   name: 'Angelfish',   emoji: '🟡', value: 1000,  income: 16,  bite: 128, size: 1.45, color: 0xf2d04c, rarity: 'common' },
     { id: 'betta',       name: 'Betta',       emoji: '🔴', value: 2500,  income: 30,  bite: 240, size: 1.25, color: 0xd7263d, rarity: 'common' },
     { id: 'koi',         name: 'Koi',         emoji: '⚪', value: 6000,  income: 55,  bite: 440, size: 1.8, color: 0xf5f1e8, rarity: 'common' },
-    { id: 'whale-shark', name: 'Whale Shark', emoji: '🦈', value: 15000, income: 120, bite: 960, size: 4.2, color: 0x8fa3ad, rarity: 'common' },
+    { id: 'whale-shark', name: 'Whale Shark', emoji: '🦈', value: 30000, income: 250, bite: 2000, size: 4.6, color: 0x8fa3ad, rarity: 'common' },
     // uncommon
     { id: 'molly', name: 'Silver Molly', emoji: '⚪', value: 300, income: 15, bite: 120, size: 0.85, color: 0xaeb9c4, rarity: 'uncommon',
       shape: shapeCfg({ silhouette: 'torpedo', tail: { len: 0.32, half: 0.2, shape: 'fork' }, dorsal: { t0: 0.4, t1: 0.62, h: 0.1, shape: 'sail', sweep: 0.5 }, eye: { t: 0.1, ang: 70, r: 0.04 } }),
@@ -511,18 +524,19 @@ canvas { display: block; touch-action: none; }
       swim: [1.0, 4.5],
       barbels: true,
     },
-    // Whale shark: a long cylinder with a broad flat head, two dorsal fins, big sickle pectorals and a lunate tail.
+    // Whale shark: a long cylinder with a broad flat head, a tall first dorsal, big sickle
+    // pectorals and a deep lunate tail.
     'whale-shark': {
-      profile: [[0.06, 0.095, 0.045, 0.040], [0.12, 0.124, 0.070, 0.060], [0.22, 0.136, 0.102, 0.088], [0.40, 0.126, 0.126, 0.108],
+      profile: [[0.06, 0.13, 0.050, 0.045], [0.12, 0.15, 0.075, 0.062], [0.22, 0.148, 0.105, 0.090], [0.40, 0.13, 0.128, 0.108],
                 [0.60, 0.098, 0.106, 0.092], [0.80, 0.058, 0.066, 0.058], [0.92, 0.036, 0.046, 0.042], [1, 0.030, 0.040, 0.036]],
-      dorsal: { t0: 0.40, t1: 0.54, h: 0.17, shape: 'tri', sweep: 0.9 },
-      dorsal2: { t0: 0.74, t1: 0.79, h: 0.05, shape: 'tri', sweep: 0.8 },
-      anal: { t0: 0.76, t1: 0.80, h: 0.045, shape: 'tri', sweep: 0.8 },
-      pelvic: { t: 0.56, ang: 150, len: 0.08, out: 0.5, droop: 1.0, back: 0.8 },
-      pectoral: { t: 0.24, ang: 118, len: 0.30, out: 1.0, droop: 0.2, back: 0.9, chord: 0.7 },
-      tail: { len: 0.28, half: 0.22, shape: 'lunate' },
+      dorsal: { t0: 0.38, t1: 0.54, h: 0.20, shape: 'tri', sweep: 0.9 },
+      dorsal2: { t0: 0.74, t1: 0.80, h: 0.06, shape: 'tri', sweep: 0.8 },
+      anal: { t0: 0.76, t1: 0.80, h: 0.05, shape: 'tri', sweep: 0.8 },
+      pelvic: { t: 0.56, ang: 150, len: 0.10, out: 0.5, droop: 1.0, back: 0.8 },
+      pectoral: { t: 0.24, ang: 118, len: 0.34, out: 1.0, droop: 0.2, back: 0.9, chord: 0.8 },
+      tail: { len: 0.30, half: 0.28, shape: 'lunate' },
       eye: { t: 0.055, ang: 82, r: 0.010 },
-      swim: [0.7, 3.5],
+      swim: [0.65, 3.2],
     },
   };
   // The procedurally modelled species: build their body profiles from the compact configs above.
@@ -623,6 +637,8 @@ canvas { display: block; touch-action: none; }
       fish: [makeFish('goldfish', 1, FULL), makeFish('goldfish', 2, FULL)],
       pellets: [],
       events: [],
+      deaths: 0,
+      vipFeed: null,
       lastSeen: Date.now(),
     };
   }
@@ -697,10 +713,39 @@ canvas { display: block; touch-action: none; }
     return { ok: true, price };
   }
 
+  // ---- Special feeding room: pay once, feed one fish in private for a while ------------------
+  function startVip(state, fishId) {
+    if (state.points < VIP_COST) return { ok: false, reason: 'points' };
+    if (!state.fish.some((f) => f.id === fishId)) return { ok: false, reason: 'fish' };
+    state.points -= VIP_COST;
+    state.vipFeed = { fishId, remain: VIP_DURATION };
+    return { ok: true };
+  }
+
+  function endVip(state) {
+    state.vipFeed = null;
+  }
+
+  // Every DEATH_LIMIT deaths, the aquarium bills you. The counter resets after each penalty.
+  function registerDeath(state) {
+    state.deaths = (state.deaths || 0) + 1;
+    if (state.deaths >= DEATH_LIMIT) {
+      state.deaths = 0;
+      state.points = Math.max(0, state.points - DEATH_PENALTY);
+      state.events.push({ type: 'massDeath' });
+    }
+  }
+
   // ---- Hunger, passive income, away earnings --------------------------------
   // Satedness runs full→empty in 15 min of active play and 45 min away (fish "sleep").
   const SATED = { max: FULL, activeRate: FULL / 900, offlineRate: FULL / 2700 };
   const AWAY_CAP = 28800; // seconds (8 h)
+  const STARVE_WARN = 360;  // seconds at zero satedness before the "starving!" warning (active play only)
+  const STARVE_LIMIT = 600; // seconds at zero satedness before the fish starves to death
+  const VIP_COST = 10000;       // entry fee for the special feeding room
+  const VIP_DURATION = 20;      // seconds of private feeding
+  const DEATH_LIMIT = 10;       // deaths before the penalty fires
+  const DEATH_PENALTY = 5000000; // points taken when the limit is hit
 
   const clampSated = (s) => (Number.isFinite(s) ? Math.min(SATED.max, Math.max(0, s)) : 0);
   const incomeMult = (sated) => 0.25 + 0.75 * clampSated(sated) / SATED.max;
@@ -720,6 +765,24 @@ canvas { display: block; touch-action: none; }
     const drop = SATED.activeRate * dt;
     for (const f of state.fish) {
       f.sated = Math.max(0, f.sated - drop);
+      if (f.sated <= 0) {
+        // Starvation: time at zero satedness fills a timer; eating resets it. The very last
+        // fish can never die, so the tank cannot empty itself out.
+        f.starve = (f.starve || 0) + dt;
+        if (f.starve >= STARVE_WARN && !f.starveWarned) {
+          f.starveWarned = true;
+          state.events.push({ type: 'starving', speciesId: f.s, fishId: f.id });
+        }
+        if (f.starve >= STARVE_LIMIT && state.fish.length > 1) {
+          f.dead = true;
+          state.events.push({ type: 'death', speciesId: f.s, fishId: f.id, cause: 'starved', x: f.pos.x, y: f.pos.y, z: f.pos.z });
+          registerDeath(state);
+          if (state.vipFeed && state.vipFeed.fishId === f.id) state.vipFeed = null;
+        }
+      } else {
+        f.starve = 0;
+        f.starveWarned = false;
+      }
       if (f.stuffed) {
         f.stuffed = Math.max(0, f.stuffed - 8 * dt); // overfeeding wears off
         if (f.stuffed < 60) f.warned = false;
@@ -770,6 +833,7 @@ canvas { display: block; touch-action: none; }
         v: 1,
         points: state.points,
         lastSeen: stamped,
+        deaths: state.deaths || 0,
         fish: state.fish.map((f) => ({ s: f.s, sat: f.sated })),
       }));
     } catch (e) { /* not persistent this session */ }
@@ -802,6 +866,7 @@ canvas { display: block; touch-action: none; }
     state.points = b.points;
     state.fish = fish;
     state.lastSeen = b.lastSeen;
+    state.deaths = Number.isFinite(b.deaths) && b.deaths >= 0 ? b.deaths : 0;
     return state;
   }
 
@@ -918,6 +983,8 @@ canvas { display: block; touch-action: none; }
       if (f.stuffed >= OVERFEED_MAX && state.fish.length > 1) {
         f.dead = true;
         state.events.push({ type: 'death', speciesId: f.s, fishId: f.id, x: f.pos.x, y: f.pos.y, z: f.pos.z });
+        registerDeath(state);
+        if (state.vipFeed && state.vipFeed.fishId === f.id) state.vipFeed = null;
         return; // the fatal pellet pays nothing
       }
     }
@@ -929,16 +996,23 @@ canvas { display: block; touch-action: none; }
   function tickAI(state, dt) {
     if (!(dt > 0)) return;
     const dead = [];
+    const vipId = state.vipFeed ? state.vipFeed.fishId : null;
     for (const f of state.fish) {
       const sp = SPECIES_BY_ID.get(f.s);
       const L = LIMITS.get(f.s);
       const speed = 2.2 * sp.size * (0.5 + 0.5 * incomeMult(f.sated));
+      const isVip = f.id === vipId;
 
+      // During a private session only the VIP fish notices food (and it notices from far away);
+      // everyone else wanders and cannot bite, so nobody steals its meal.
       let best = null;
-      let bestD = seekRadius(f);
-      for (const p of state.pellets) {
-        const d = Math.hypot(p.x - f.pos.x, p.y - f.pos.y, p.z - f.pos.z);
-        if (d < bestD && reachable(L, p)) { best = p; bestD = d; }
+      let bestD = 0;
+      if (isVip || !vipId) {
+        bestD = isVip ? seekRadius(f) * 3 : seekRadius(f);
+        for (const p of state.pellets) {
+          const d = Math.hypot(p.x - f.pos.x, p.y - f.pos.y, p.z - f.pos.z);
+          if (d < bestD && reachable(L, p)) { best = p; bestD = d; }
+        }
       }
 
       let goal;
@@ -968,7 +1042,7 @@ canvas { display: block; touch-action: none; }
       f.phase += dt * 6;
 
       bounce(f, L);
-      bite(state, f, sp);
+      if (isVip || !vipId) bite(state, f, sp);
       if (f.dead) dead.push(f);
     }
     if (dead.length) state.fish = state.fish.filter((f) => !f.dead);
@@ -979,10 +1053,15 @@ canvas { display: block; touch-action: none; }
     tickIncome(state, dt);
     tickPellets(state, dt);
     tickAI(state, dt);
+    if (state.vipFeed) {
+      state.vipFeed.remain -= dt;
+      if (state.vipFeed.remain <= 0) state.vipFeed = null;
+    }
   }
 
   window.Game = {
-    BOUNDS, SPECIES, SPECIES_BY_ID, CAP, FOOD, FOOD_BY_ID, SATED, AWAY_CAP, PELLET_MAX, OVERFEED_MAX,
+    BOUNDS, SPECIES, SPECIES_BY_ID, CAP, FOOD, FOOD_BY_ID, SATED, AWAY_CAP, PELLET_MAX, OVERFEED_MAX, STARVE_WARN, STARVE_LIMIT,
+    VIP_COST, VIP_DURATION, startVip, endVip, DEATH_LIMIT, DEATH_PENALTY,
     RARITY_ORDER, PACK_TIERS, packTierFor, drawPack, canPack, sellFish,
     createState, ownedCount,
     incomeMult, incomePerSec, tickIncome, tickFish, awayIntegral, applyAway,
@@ -2093,6 +2172,7 @@ function createUI(state, kv) {
     <div id="foodbar" role="group" aria-label="Food types"></div>
     <div id="topbar">
       <button id="shopBtn" class="pill" type="button" aria-controls="shop" aria-expanded="false">🐠 Shop</button>
+      <button id="vipBtn" class="pill" type="button" aria-label="Special feeding room" title="Pay 10,000 pts to feed one fish privately for 20 seconds">🌟 Special</button>
       <button id="muteBtn" class="pill" type="button" aria-label="Mute sound">🔊</button>
       <button id="resetBtn" class="pill" type="button" aria-label="Reset game" title="Reset all progress">🗑️</button>
     </div>
@@ -2102,6 +2182,7 @@ function createUI(state, kv) {
       <div class="pack-box">
         <div class="pack-title">🎁 Mystery pack — 1 random fish</div>
         <div class="pack-sub" id="tankCount"></div>
+        <div class="pack-sub" id="deathCount"></div>
         <div class="pack-chips" id="packChips"></div>
         <input id="packSlider" type="range" min="0" max="8" step="1" aria-label="Pack amount">
         <div id="packAmount"></div>
@@ -2111,6 +2192,11 @@ function createUI(state, kv) {
       <div class="dex-head" id="dexHead">Collection</div>
       <div id="dex"></div>
     </aside>
+    <div id="vipPanel" hidden>
+      <div class="vip-head"><span>🌟 Special feeding room</span><button id="vipClose" class="pill" type="button" aria-label="Close">✕</button></div>
+      <div class="vip-sub" id="vipSub"></div>
+      <div id="vipList"></div>
+    </div>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="vignette" aria-hidden="true"></div>`;
   document.body.appendChild(root);
@@ -2120,7 +2206,8 @@ function createUI(state, kv) {
   const feedInfo = $('#feedinfo'), foodbar = $('#foodbar');
   const packAmountEl = $('#packAmount'), packOdds = $('#packOdds'), packBuy = $('#packBuy');
   const packChips = $('#packChips'), packSlider = $('#packSlider'), dexEl = $('#dex');
-  const tankCount = $('#tankCount'), dexHead = $('#dexHead');
+  const tankCount = $('#tankCount'), dexHead = $('#dexHead'), deathCount = $('#deathCount');
+  const vipBtn = $('#vipBtn'), vipPanel = $('#vipPanel'), vipList = $('#vipList'), vipSub = $('#vipSub');
 
   // Food type selector: the chosen food is what a tap drops (and charges) until changed.
   let foodId = Game.FOOD_BY_ID.has(kv.get('aqua-food')) ? kv.get('aqua-food') : 'medium';
@@ -2241,6 +2328,71 @@ function createUI(state, kv) {
     showToast('You got a ' + sp.name + ' (' + RARITY_NAME[sp.rarity] + ')!', 'toast-r-' + sp.rarity);
   });
 
+  // ---- Special feeding room: 10,000 pts for 20 s of private feeding with one fish -------------
+  let lastVipId = null;
+  function vipRowFor(f, sp) {
+    const row = document.createElement('div');
+    row.className = 'vip-row';
+    const pct = Math.round(f.sated);
+    const num = f.id.includes('#') ? f.id.split('#')[1] : '';
+    row.innerHTML = `<span class="vip-emoji">${sp.emoji}</span>
+      <span class="vip-name">${sp.name} <span class="vip-num">#${num}</span></span>
+      <div class="hunger-track"><div class="hunger-fill ${pct > 66 ? '' : pct > 33 ? 'warn' : 'starving'}" style="width:${pct}%"></div></div>
+      <span class="vip-pct">${pct}%</span>`;
+    row.title = 'Feed ' + sp.name + ' #' + num + ' privately (10,000 pts)';
+    row.addEventListener('click', () => {
+      const r = Game.startVip(state, f.id);
+      if (!r.ok) {
+        sound('error');
+        showToast(r.reason === 'points' ? 'Need ' + fmt(Math.ceil(Game.VIP_COST - state.points)) + ' more points for the special room' : 'That fish is gone');
+        return;
+      }
+      vipPanel.hidden = true;
+      sound('pack', 'rare'); // a little fanfare for the room
+      showToast('Special feed: ' + sp.name + ' #' + num + '! Only it eats for ' + Game.VIP_DURATION + 's.');
+      refresh();
+    });
+    return row;
+  }
+  function openVipPanel() {
+    vipList.textContent = '';
+    const vip = state.vipFeed;
+    if (vip) {
+      vipSub.textContent = 'A fish is already feeding — time left: ' + Math.ceil(vip.remain) + 's';
+      const f = state.fish.find((x) => x.id === vip.fishId);
+      if (f) {
+        const sp = Game.SPECIES_BY_ID.get(f.s);
+        const num = f.id.includes('#') ? f.id.split('#')[1] : '';
+        const row = document.createElement('div');
+        row.className = 'vip-row';
+        row.innerHTML = `<span class="vip-emoji">${sp.emoji}</span><span class="vip-name">${sp.name} <span class="vip-num">#${num}</span></span><span class="vip-pct">${Math.round(f.sated)}%</span>`;
+        vipList.appendChild(row);
+      }
+      const stop = document.createElement('button');
+      stop.type = 'button';
+      stop.className = 'buy';
+      stop.textContent = 'Stop feeding';
+      stop.addEventListener('click', () => { Game.endVip(state); vipPanel.hidden = true; refresh(); });
+      vipList.appendChild(stop);
+      vipPanel.hidden = false;
+      return;
+    }
+    vipSub.textContent = '10,000 pts — pick one fish; only it eats for ' + Game.VIP_DURATION + ' seconds';
+    for (const f of state.fish) {
+      vipList.appendChild(vipRowFor(f, Game.SPECIES_BY_ID.get(f.s)));
+    }
+    vipPanel.hidden = false;
+  }
+  vipBtn.addEventListener('click', () => {
+    if (!state.vipFeed && state.points < Game.VIP_COST) {
+      sound('error');
+      showToast('Need ' + fmt(Math.ceil(Game.VIP_COST - state.points)) + ' more points for the special room');
+      return;
+    }
+    openVipPanel();
+  });
+  $('#vipClose').addEventListener('click', () => { vipPanel.hidden = true; });
+
   // ---- Collection: every species, sorted by rarity, dimmed until owned ----
   const dexRows = Game.SPECIES.slice()
     .sort((x, y) => Game.RARITY_ORDER.indexOf(x.rarity) - Game.RARITY_ORDER.indexOf(y.rarity) || y.value - x.value)
@@ -2298,10 +2450,12 @@ function createUI(state, kv) {
   let selectHandler = null;
   let selectedFishId = null;
   function setSelectedFish(id) {
+    if (state.vipFeed) return; // the VIP ring outranks the shop's
     selectedFishId = id;
     if (selectHandler) selectHandler(id);
   }
   function clearSelectedFish() {
+    if (state.vipFeed) return;
     if (selectedFishId === null) return;
     selectedFishId = null;
     if (selectHandler) selectHandler(null);
@@ -2346,6 +2500,11 @@ function createUI(state, kv) {
         label.title = 'Find this fish in the tank';
         label.addEventListener('click', (e) => {
           e.stopPropagation(); // selecting must not toggle the panel
+          if (selectedFishId === f.id) { // clicking the same label again takes the ring off
+            clearSelectedFish();
+            label.classList.remove('selected');
+            return;
+          }
           setSelectedFish(f.id);
           d.hunger.querySelectorAll('.hunger-label').forEach((el) => el.classList.remove('selected'));
           label.classList.add('selected');
@@ -2408,8 +2567,24 @@ function createUI(state, kv) {
       d.sell.textContent = '💰' + chipLabel(Math.round(d.sp.value * 0.5));
     }
     dexHead.textContent = 'Collection — ' + ownedTypes + '/' + Game.SPECIES.length + ' types';
+    deathCount.textContent = 'Deaths: ' + (state.deaths || 0) + '/' + Game.DEATH_LIMIT;
     if (openRow) paintHunger(openRow); // hunger bars follow the sim live
     if (selectedFishId && !state.fish.some((f) => f.id === selectedFishId)) clearSelectedFish(); // sold or died
+    // Special feeding room: countdown on the button, red ring on the private diner.
+    const vip = state.vipFeed;
+    if (vip) {
+      if (lastVipId !== vip.fishId) {
+        lastVipId = vip.fishId;
+        if (selectHandler) selectHandler(vip.fishId);
+      }
+      vipBtn.textContent = '🌟 ' + Math.ceil(vip.remain) + 's';
+    } else {
+      if (lastVipId !== null) {
+        lastVipId = null;
+        if (selectHandler) selectHandler(null);
+      }
+      vipBtn.textContent = '🌟 Special';
+    }
     const full = state.fish.length >= Game.CAP.tank;
     tankFull.hidden = !full;
     tankFull.textContent = 'Tank is full (' + state.fish.length + '/' + Game.CAP.tank + ' fish)';
@@ -2545,7 +2720,7 @@ function createHint(kv) {
   const el = document.createElement('div');
   el.id = 'hint';
   el.className = 'ui';
-  el.textContent = 'Tap the water to feed — open the Shop for fish packs';
+  el.textContent = 'Tap the water to feed — fish can starve or overeat!';
   document.body.appendChild(el);
   let done = false;
   return function dismiss() {
@@ -2716,10 +2891,16 @@ function boot(THREE, OrbitControls, mergeGeometries, RoomEnvironment) {
       } else if (ev.type === 'overfeed') {
         const sp = Game.SPECIES_BY_ID.get(ev.speciesId);
         if (sp) ui.showToast('Careful! ' + sp.name + ' is overstuffed!');
+      } else if (ev.type === 'starving') {
+        const sp = Game.SPECIES_BY_ID.get(ev.speciesId);
+        if (sp) ui.showToast('⚠️ ' + sp.name + ' is starving! Feed it soon!');
       } else if (ev.type === 'death') {
         const sp = Game.SPECIES_BY_ID.get(ev.speciesId);
         if (window.__aquarium.onSound) window.__aquarium.onSound('death');
-        if (sp) ui.showToast(sp.name + ' ate too much and died!');
+        if (sp) ui.showToast(ev.cause === 'starved' ? sp.name + ' starved to death!' : sp.name + ' ate too much and died!');
+      } else if (ev.type === 'massDeath') {
+        if (window.__aquarium.onSound) window.__aquarium.onSound('death');
+        ui.showToast('Too much fish died; -5000000 money');
       }
     }
     effects.update(dt);
