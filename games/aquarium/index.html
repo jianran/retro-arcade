@@ -56,7 +56,9 @@ canvas { display: block; touch-action: none; }
 .dex-none { font-style: italic; color: #8fe6ff; opacity: 0.7; margin-top: 4px; }
 .dex-hunger { margin-top: 6px; }
 .hunger { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
-.hunger-label { min-width: 20px; color: #eafcff; opacity: 0.8; font-variant-numeric: tabular-nums; }
+.hunger-label { min-width: 20px; color: #eafcff; opacity: 0.8; font-variant-numeric: tabular-nums; cursor: pointer; transition: color 0.12s ease; }
+.hunger-label:hover { color: #ff2d55; opacity: 1; }
+.hunger-label.selected { color: #ff2d55; opacity: 1; font-weight: 800; }
 .hunger-track { flex: 1; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
 .hunger-fill { height: 100%; border-radius: 4px; background: #5bd06e; transition: width 0.3s ease; }
 .hunger-fill.warn { background: #f2d04c; }
@@ -1868,7 +1870,31 @@ gl_FragColor.rgb += uRimColor * vFishRim;`);
     } catch (e) { console.error(e); }
   }, 400 + 200 * i));
 
-  return { groups, buildFishMesh, sync };
+  // ---- Selection ring: the shop can circle a specific fish with a red ring ------------------
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.92, 1, 48),
+    new THREE.MeshBasicMaterial({ color: 0xff2d55, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthTest: false }),
+  );
+  ring.visible = false;
+  ring.renderOrder = 999; // always drawn on top
+  scene.add(ring);
+  let selectedId = null;
+  function select(id) {
+    selectedId = id;
+    ring.visible = !!id;
+  }
+  // Called each frame: hug the selected fish, billboard to the camera, and pulse gently.
+  function updateSelector(camera, t) {
+    if (!selectedId || !groups.has(selectedId)) { ring.visible = false; return; }
+    const g = groups.get(selectedId);
+    ring.position.copy(g.position);
+    const e = Game.fishExtent(selectedId.split('#')[0]);
+    const r = Math.max(e.reach, e.up, e.down) * 1.25;
+    ring.scale.setScalar(r * (1 + 0.06 * Math.sin(t * 5)));
+    ring.quaternion.copy(camera.quaternion);
+  }
+
+  return { groups, buildFishMesh, sync, select, updateSelector, isSelecting: () => ring.visible };
 }
 
 // ---- Food pellets, eat puffs, point popups --------------------------------------------------
@@ -2269,37 +2295,73 @@ function createUI(state, kv) {
   // Click a row to expand its details; clicking again (or another row) swaps it. The sell button
   // keeps its own behaviour and does not toggle the panel.
   let openRow = null;
+  let selectHandler = null;
+  let selectedFishId = null;
+  function setSelectedFish(id) {
+    selectedFishId = id;
+    if (selectHandler) selectHandler(id);
+  }
+  function clearSelectedFish() {
+    if (selectedFishId === null) return;
+    selectedFishId = null;
+    if (selectHandler) selectHandler(null);
+  }
   function toggleDetail(d) {
     const wasOpen = openRow === d;
     if (openRow) { openRow.detail.hidden = true; openRow.row.classList.remove('open'); }
+    clearSelectedFish();
     if (wasOpen) { openRow = null; return; }
     openRow = d;
     d.detail.hidden = false;
     d.row.classList.add('open');
     paintHunger(d);
+    d.hunger.querySelectorAll('.hunger-label.selected').forEach((el) => el.classList.remove('selected'));
   }
   // One bar per owned fish: fullness now, and a purple "bursting" state when overfed.
+  // The #N label is clickable: it circles that exact fish in the tank with a red ring.
+  // The bars are built once per fish list and then updated in place, so clicks and hover
+  // never stutter (rebuilding every refresh detaches the elements mid-interaction).
   function paintHunger(d) {
-    d.hunger.textContent = '';
     const fish = state.fish.filter((f) => f.s === d.sp.id);
-    if (!fish.length) {
-      const el = document.createElement('div');
-      el.className = 'dex-none';
-      el.textContent = 'Not in your tank yet — open packs to find one!';
-      d.hunger.appendChild(el);
-      return;
+    const ids = fish.map((f) => f.id).join(',');
+    if (ids !== d.hungerIds) {
+      d.hungerIds = ids;
+      d.hunger.textContent = '';
+      if (!fish.length) {
+        const el = document.createElement('div');
+        el.className = 'dex-none';
+        el.textContent = 'Not in your tank yet — open packs to find one!';
+        d.hunger.appendChild(el);
+        return;
+      }
+      for (const f of fish) {
+        const line = document.createElement('div');
+        line.className = 'hunger';
+        const num = f.id.includes('#') ? f.id.split('#')[1] : '';
+        line.innerHTML = `<span class="hunger-label">#${num}</span>
+          <div class="hunger-track"><div class="hunger-fill" style="width:0%"></div></div>
+          <span class="hunger-pct"></span>`;
+        d.hunger.appendChild(line);
+        const label = line.querySelector('.hunger-label');
+        label.title = 'Find this fish in the tank';
+        label.addEventListener('click', (e) => {
+          e.stopPropagation(); // selecting must not toggle the panel
+          setSelectedFish(f.id);
+          d.hunger.querySelectorAll('.hunger-label').forEach((el) => el.classList.remove('selected'));
+          label.classList.add('selected');
+        });
+      }
     }
-    for (const f of fish) {
-      const line = document.createElement('div');
-      line.className = 'hunger';
+    const lines = d.hunger.querySelectorAll('.hunger');
+    for (let i = 0; i < fish.length && i < lines.length; i++) {
+      const f = fish[i];
       const pct = Math.round(f.sated);
       const stuffed = f.stuffed || 0;
       const cls = stuffed >= 75 ? 'burst' : pct > 66 ? '' : pct > 33 ? 'warn' : 'starving';
-      const num = f.id.includes('#') ? f.id.split('#')[1] : '';
-      line.innerHTML = `<span class="hunger-label">#${num}</span>
-        <div class="hunger-track"><div class="hunger-fill ${cls}" style="width:${pct}%"></div></div>
-        <span class="hunger-pct">${stuffed >= 75 ? 'bursting!' : pct + '%'}</span>`;
-      d.hunger.appendChild(line);
+      const fill = lines[i].querySelector('.hunger-fill');
+      fill.style.width = pct + '%';
+      fill.className = 'hunger-fill ' + cls;
+      lines[i].querySelector('.hunger-pct').textContent = stuffed >= 75 ? 'bursting!' : pct + '%';
     }
   }
   dexEl.addEventListener('click', (e) => {
@@ -2347,6 +2409,7 @@ function createUI(state, kv) {
     }
     dexHead.textContent = 'Collection — ' + ownedTypes + '/' + Game.SPECIES.length + ' types';
     if (openRow) paintHunger(openRow); // hunger bars follow the sim live
+    if (selectedFishId && !state.fish.some((f) => f.id === selectedFishId)) clearSelectedFish(); // sold or died
     const full = state.fish.length >= Game.CAP.tank;
     tankFull.hidden = !full;
     tankFull.textContent = 'Tank is full (' + state.fish.length + '/' + Game.CAP.tank + ' fish)';
@@ -2355,6 +2418,7 @@ function createUI(state, kv) {
   function setOpen(open) {
     shop.classList.toggle('open', open);
     shopBtn.setAttribute('aria-expanded', String(open));
+    if (!open) clearSelectedFish(); // closing the shop drops the ring
   }
   shopBtn.addEventListener('click', () => setOpen(!shop.classList.contains('open')));
   $('#shopClose').addEventListener('click', () => setOpen(false));
@@ -2364,7 +2428,7 @@ function createUI(state, kv) {
   refresh();
   paintPack();
   setInterval(refresh, 250); // HUD, pack button and collection follow the points as they accrue
-  return { refresh, showToast, setOpen, getFood: selectedFood, setThumb };
+  return { refresh, showToast, setOpen, getFood: selectedFood, setThumb, setSelector: (fn) => { selectHandler = fn; } };
 }
 
 // ---- Sound (synthesized with oscillators and gain envelopes: no files) and the first-run hint ---
@@ -2538,6 +2602,7 @@ function boot(THREE, OrbitControls, mergeGeometries, RoomEnvironment) {
   const ui = createUI(state, kv);
   // Fish models first render here; each species also gets a small shop portrait once painted.
   const fishLayer = createFishLayer(THREE, mergeGeometries, scene, renderer, (id, url) => ui.setThumb(id, url));
+  ui.setSelector((id) => fishLayer.select(id)); // the shop's #N labels circle fish in the tank
   const pellets = createPellets(THREE, scene);
   const effects = createEffects(THREE, scene, camera);
 
@@ -2632,6 +2697,7 @@ function boot(THREE, OrbitControls, mergeGeometries, RoomEnvironment) {
   window.__aquarium = {
     THREE, OrbitControls, state, scene, camera, renderer, controls,
     fishGroups: fishLayer.groups, buildFishMesh: fishLayer.buildFishMesh,
+    selectFish: fishLayer.select, selectorOn: fishLayer.isSelecting,
     pelletMesh: pellets.mesh, drainEvents, effects,
     ui, showToast: ui.showToast, persist, settleAway, feedAt,
     audio, onSound: audio.play, onFeed: dismissHint,
@@ -2659,6 +2725,7 @@ function boot(THREE, OrbitControls, mergeGeometries, RoomEnvironment) {
     effects.update(dt);
     pellets.sync(state);
     fishLayer.sync(state, dt);
+    fishLayer.updateSelector(camera, now / 1000);
     for (const part of animated) part.update(now / 1000, dt);
     controls.update();
     renderer.render(scene, camera);
