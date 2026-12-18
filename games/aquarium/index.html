@@ -92,6 +92,12 @@ canvas { display: block; touch-action: none; }
 .vip-num { color: #ffd65a; }
 .vip-row .hunger-track { flex: 0 0 90px; }
 .vip-pct { min-width: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+#gameOver { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(340px, 88vw);
+  z-index: 50; padding: 16px; border-radius: 16px; text-align: center;
+  background: rgba(30, 8, 14, 0.97); border: 1px solid rgba(255, 74, 110, 0.5); backdrop-filter: blur(10px); }
+.go-title { font-size: 20px; font-weight: 800; color: #ff4a6e; margin-bottom: 6px; }
+.go-sub { font-size: 13px; color: #eafcff; margin-bottom: 12px; }
+#gameOver .buy { display: block; width: 100%; margin-bottom: 8px; }
 #dex .dex-row:hover { background: rgba(255, 255, 255, 0.05); }
 #shop::-webkit-scrollbar { width: 8px; }
 #shop::-webkit-scrollbar-thumb { background: rgba(160, 230, 255, 0.25); border-radius: 4px; }
@@ -773,14 +779,14 @@ canvas { display: block; touch-action: none; }
     for (const f of state.fish) {
       f.sated = Math.max(0, f.sated - drop);
       if (f.sated <= 0) {
-        // Starvation: time at zero satedness fills a timer; eating resets it. The very last
-        // fish can never die, so the tank cannot empty itself out.
+        // Starvation: time at zero satedness fills a timer; eating resets it. Any fish can die —
+        // an empty tank triggers the game-over panel instead of soft-locking.
         f.starve = (f.starve || 0) + dt;
         if (f.starve >= STARVE_WARN && !f.starveWarned) {
           f.starveWarned = true;
           state.events.push({ type: 'starving', speciesId: f.s, fishId: f.id });
         }
-        if (f.starve >= STARVE_LIMIT && state.fish.length > 1) {
+        if (f.starve >= STARVE_LIMIT) {
           f.dead = true;
           state.events.push({ type: 'death', speciesId: f.s, fishId: f.id, cause: 'starved', x: f.pos.x, y: f.pos.y, z: f.pos.z });
           registerDeath(state);
@@ -859,7 +865,7 @@ canvas { display: block; touch-action: none; }
   function fromBlob(b) {
     if (!b || typeof b !== 'object' || b.v !== 1) return null;
     if (!Number.isFinite(b.points) || b.points < 0 || !Number.isFinite(b.lastSeen)) return null;
-    if (!Array.isArray(b.fish) || b.fish.length === 0) return null; // no fish = no way to earn
+    if (!Array.isArray(b.fish)) return null; // an empty tank is a valid (if grim) state now
     const seen = new Map();
     const fish = [];
     for (const e of b.fish) {
@@ -967,8 +973,8 @@ canvas { display: block; touch-action: none; }
   }
 
   // Bite the nearest pellet within EAT_RADIUS: points, satedness, and an event for the renderer.
-  // Food eaten past full goes on the stuffed meter; at OVERFEED_MAX the fish dies (the very last
-  // fish in the tank can never die, so the game cannot lock itself).
+  // Food eaten past full goes on the stuffed meter; at OVERFEED_MAX the fish dies (any fish —
+  // the game-over panel handles an empty tank).
   function bite(state, f, sp) {
     let idx = -1;
     let bestD = EAT_RADIUS;
@@ -994,12 +1000,12 @@ canvas { display: block; touch-action: none; }
         f.warned = true;
         state.events.push({ type: 'overfeed', speciesId: f.s, fishId: f.id });
       }
-      if (f.stuffed >= OVERFEED_MAX && state.fish.length > 1) {
+      if (f.stuffed >= OVERFEED_MAX) {
         f.dead = true;
         state.events.push({ type: 'death', speciesId: f.s, fishId: f.id, x: f.pos.x, y: f.pos.y, z: f.pos.z });
         registerDeath(state);
         if (state.vipFeed && state.vipFeed.fishId === f.id) state.vipFeed = null;
-        return; // the fatal pellet pays nothing
+        return; // the fatal pellet pays its bite but no eat event or level-up
       }
     }
     state.events.push({ type: 'eat', value: sp.bite * p.mult * mult, x: p.x, y: p.y, z: p.z, fishId: f.id });
@@ -2240,6 +2246,12 @@ function createUI(state, kv) {
       <div class="vip-sub" id="vipSub"></div>
       <div id="vipList"></div>
     </div>
+    <div id="gameOver" hidden>
+      <div class="go-title">💀 The aquarium is empty</div>
+      <div class="go-sub" id="goSub"></div>
+      <button id="goStart" class="buy" type="button"></button>
+      <button id="goRestart" class="buy" type="button">Start over</button>
+    </div>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="vignette" aria-hidden="true"></div>`;
   document.body.appendChild(root);
@@ -2251,7 +2263,28 @@ function createUI(state, kv) {
   const packChips = $('#packChips'), packSlider = $('#packSlider'), dexEl = $('#dex');
   const tankCount = $('#tankCount'), dexHead = $('#dexHead'), deathCount = $('#deathCount');
   const vipBtn = $('#vipBtn'), vipPanel = $('#vipPanel'), vipList = $('#vipList'), vipSub = $('#vipSub');
-  $('#gameVer').textContent = 'v6'; // version marker — if this is missing, the browser cached an old copy
+  const gameOver = $('#gameOver'), goSub = $('#goSub'), goStart = $('#goStart'), goRestart = $('#goRestart');
+  $('#gameVer').textContent = 'v7'; // version marker — if this is missing, the browser cached an old copy
+
+  // ---- Game over: every fish can die; an empty tank needs a way forward -----------------------
+  let gameOverShown = false;
+  function restartAquarium() {
+    Object.assign(state, Game.createState());
+    if (window.__aquarium) window.__aquarium.persist();
+    gameOver.hidden = true;
+    gameOverShown = false;
+    refresh();
+  }
+  goStart.addEventListener('click', () => {
+    if (state.points >= 10) {
+      gameOver.hidden = true;
+      gameOverShown = false;
+      setOpen(true); // let them buy a pack and rebuild
+    } else {
+      restartAquarium();
+    }
+  });
+  goRestart.addEventListener('click', restartAquarium);
 
   // Food type selector: the chosen food is what a tap drops (and charges) until changed.
   let foodId = Game.FOOD_BY_ID.has(kv.get('aqua-food')) ? kv.get('aqua-food') : 'medium';
@@ -2618,6 +2651,20 @@ function createUI(state, kv) {
     }
     dexHead.textContent = 'Collection — ' + ownedTypes + '/' + Game.SPECIES.length + ' types';
     deathCount.textContent = 'Deaths: ' + (state.deaths || 0) + '/' + Game.DEATH_LIMIT;
+    // Game over: an empty tank either rebuilds from packs or starts over.
+    if (state.fish.length) {
+      if (gameOverShown) { gameOver.hidden = true; gameOverShown = false; }
+    } else if (!gameOverShown) {
+      gameOverShown = true;
+      if (state.points >= 10) {
+        goSub.textContent = 'All your fish died — you have ' + fmt(state.points) + ' pts. Open a pack to rebuild!';
+        goStart.textContent = 'Open Shop';
+      } else {
+        goSub.textContent = 'All your fish died and you are broke. Start a new aquarium.';
+        goStart.textContent = 'Start over';
+      }
+      gameOver.hidden = false;
+    }
     if (openRow) paintHunger(openRow); // hunger bars follow the sim live
     if (selectedFishId && !state.fish.some((f) => f.id === selectedFishId)) clearSelectedFish(); // sold or died
     // Special feeding room: countdown on the button, red ring on the private diner.
