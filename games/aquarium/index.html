@@ -65,6 +65,7 @@ canvas { display: block; touch-action: none; }
 .hunger-fill.starving { background: #ff4a6e; }
 .hunger-fill.burst { background: #c05bff; }
 .hunger-pct { min-width: 40px; text-align: right; color: #eafcff; font-variant-numeric: tabular-nums; }
+.hunger-lv { min-width: 30px; text-align: right; color: #ffd65a; font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .dex-row.locked { opacity: 0.45; }
 .dex-emoji { display: inline-block; position: relative; width: 34px; height: 32px; font-size: 18px; text-align: center; }
 .dex-thumb { position: absolute; left: 0; top: -3px; width: 34px; height: 34px; object-fit: contain;
@@ -746,13 +747,19 @@ canvas { display: block; touch-action: none; }
   const VIP_DURATION = 20;      // seconds of private feeding
   const DEATH_LIMIT = 10;       // deaths before the penalty fires
   const DEATH_PENALTY = 5000000; // points taken when the limit is hit
+  const LV_PELLETS = 10;         // pellets eaten per level
+  const LV_INCOME_BONUS = 0.15;  // +15% income and bite per level
+  const LV_SPEED_BONUS = 0.02;   // +2% swim speed per level
 
   const clampSated = (s) => (Number.isFinite(s) ? Math.min(SATED.max, Math.max(0, s)) : 0);
   const incomeMult = (sated) => 0.25 + 0.75 * clampSated(sated) / SATED.max;
+  // The more a fish eats, the better it gets: every LV_PELLETS pellets is a level.
+  const fishLevel = (f) => 1 + Math.floor((f.eaten || 0) / LV_PELLETS);
+  const fishMult = (f) => 1 + LV_INCOME_BONUS * (fishLevel(f) - 1);
 
   function incomePerSec(state) {
     let total = 0;
-    for (const f of state.fish) total += SPECIES_BY_ID.get(f.s).income * incomeMult(f.sated);
+    for (const f of state.fish) total += SPECIES_BY_ID.get(f.s).income * incomeMult(f.sated) * fishMult(f);
     return total;
   }
 
@@ -812,7 +819,7 @@ canvas { display: block; touch-action: none; }
     const t = Math.min(elapsedSec, AWAY_CAP);
     let earned = 0;
     for (const f of state.fish) {
-      earned += awayIntegral(f.sated, SPECIES_BY_ID.get(f.s).income, t);
+      earned += awayIntegral(f.sated, SPECIES_BY_ID.get(f.s).income * fishMult(f), t);
       f.sated = clampSated(f.sated - SATED.offlineRate * t);
     }
     state.points += earned;
@@ -834,7 +841,7 @@ canvas { display: block; touch-action: none; }
         points: state.points,
         lastSeen: stamped,
         deaths: state.deaths || 0,
-        fish: state.fish.map((f) => ({ s: f.s, sat: f.sated })),
+        fish: state.fish.map((f) => ({ s: f.s, sat: f.sated, e: f.eaten || 0 })),
       }));
     } catch (e) { /* not persistent this session */ }
   }
@@ -861,6 +868,7 @@ canvas { display: block; touch-action: none; }
       if (n > CAP.perSpecies) return null;
       seen.set(e.s, n);
       fish.push(makeFish(e.s, n, clampSated(e.sat)));
+      fish[fish.length - 1].eaten = Number.isFinite(e.e) && e.e >= 0 ? e.e : 0;
     }
     const state = createState();
     state.points = b.points;
@@ -971,7 +979,13 @@ canvas { display: block; touch-action: none; }
     }
     if (idx < 0) return;
     const [p] = state.pellets.splice(idx, 1);
-    state.points += sp.bite * p.mult;
+    const mult = fishMult(f);
+    state.points += sp.bite * p.mult * mult;
+    const before = f.eaten || 0;
+    f.eaten = before + 1;
+    if (fishLevel(f) > 1 + Math.floor(before / LV_PELLETS)) {
+      state.events.push({ type: 'levelup', fishId: f.id, speciesId: f.s, level: fishLevel(f) });
+    }
     const excess = f.sated + p.sated - SATED.max;
     f.sated = Math.min(SATED.max, f.sated + p.sated);
     if (excess > 0) {
@@ -988,7 +1002,7 @@ canvas { display: block; touch-action: none; }
         return; // the fatal pellet pays nothing
       }
     }
-    state.events.push({ type: 'eat', value: sp.bite * p.mult, x: p.x, y: p.y, z: p.z, fishId: f.id });
+    state.events.push({ type: 'eat', value: sp.bite * p.mult * mult, x: p.x, y: p.y, z: p.z, fishId: f.id });
   }
 
   // Steer each fish toward the nearest reachable pellet it has noticed, otherwise wander (at 40%
@@ -1000,7 +1014,7 @@ canvas { display: block; touch-action: none; }
     for (const f of state.fish) {
       const sp = SPECIES_BY_ID.get(f.s);
       const L = LIMITS.get(f.s);
-      const speed = 2.2 * sp.size * (0.5 + 0.5 * incomeMult(f.sated));
+      const speed = 2.2 * sp.size * (0.5 + 0.5 * incomeMult(f.sated)) * (1 + LV_SPEED_BONUS * (fishLevel(f) - 1));
       const isVip = f.id === vipId;
 
       // During a private session only the VIP fish notices food (and it notices from far away);
@@ -1062,6 +1076,7 @@ canvas { display: block; touch-action: none; }
   window.Game = {
     BOUNDS, SPECIES, SPECIES_BY_ID, CAP, FOOD, FOOD_BY_ID, SATED, AWAY_CAP, PELLET_MAX, OVERFEED_MAX, STARVE_WARN, STARVE_LIMIT,
     VIP_COST, VIP_DURATION, startVip, endVip, DEATH_LIMIT, DEATH_PENALTY,
+    LV_PELLETS, LV_INCOME_BONUS, fishLevel, fishMult,
     RARITY_ORDER, PACK_TIERS, packTierFor, drawPack, canPack, sellFish,
     createState, ownedCount,
     incomeMult, incomePerSec, tickIncome, tickFish, awayIntegral, applyAway,
@@ -2338,7 +2353,7 @@ function createUI(state, kv) {
     row.innerHTML = `<span class="vip-emoji">${sp.emoji}</span>
       <span class="vip-name">${sp.name} <span class="vip-num">#${num}</span></span>
       <div class="hunger-track"><div class="hunger-fill ${pct > 66 ? '' : pct > 33 ? 'warn' : 'starving'}" style="width:${pct}%"></div></div>
-      <span class="vip-pct">${pct}%</span>`;
+      <span class="vip-pct">${pct}% · Lv${Game.fishLevel(f)}</span>`;
     row.title = 'Feed ' + sp.name + ' #' + num + ' privately (10,000 pts)';
     row.addEventListener('click', () => {
       const r = Game.startVip(state, f.id);
@@ -2365,7 +2380,7 @@ function createUI(state, kv) {
         const num = f.id.includes('#') ? f.id.split('#')[1] : '';
         const row = document.createElement('div');
         row.className = 'vip-row';
-        row.innerHTML = `<span class="vip-emoji">${sp.emoji}</span><span class="vip-name">${sp.name} <span class="vip-num">#${num}</span></span><span class="vip-pct">${Math.round(f.sated)}%</span>`;
+        row.innerHTML = `<span class="vip-emoji">${sp.emoji}</span><span class="vip-name">${sp.name} <span class="vip-num">#${num}</span></span><span class="vip-pct">${Math.round(f.sated)}% · Lv${Game.fishLevel(f)}</span>`;
         vipList.appendChild(row);
       }
       const stop = document.createElement('button');
@@ -2494,7 +2509,8 @@ function createUI(state, kv) {
         const num = f.id.includes('#') ? f.id.split('#')[1] : '';
         line.innerHTML = `<span class="hunger-label">#${num}</span>
           <div class="hunger-track"><div class="hunger-fill" style="width:0%"></div></div>
-          <span class="hunger-pct"></span>`;
+          <span class="hunger-pct"></span>
+          <span class="hunger-lv"></span>`;
         d.hunger.appendChild(line);
         const label = line.querySelector('.hunger-label');
         label.title = 'Find this fish in the tank';
@@ -2521,6 +2537,11 @@ function createUI(state, kv) {
       fill.style.width = pct + '%';
       fill.className = 'hunger-fill ' + cls;
       lines[i].querySelector('.hunger-pct').textContent = stuffed >= 75 ? 'bursting!' : pct + '%';
+      const lv = Game.fishLevel(f);
+      const into = (f.eaten || 0) % Game.LV_PELLETS;
+      const lvEl = lines[i].querySelector('.hunger-lv');
+      lvEl.textContent = 'Lv' + lv;
+      lvEl.title = 'Lv ' + lv + ' — ate ' + into + '/' + Game.LV_PELLETS + ' to Lv ' + (lv + 1);
     }
   }
   dexEl.addEventListener('click', (e) => {
@@ -2687,6 +2708,10 @@ function createAudio(kv) {
         tone('sine', 620, 310, 0, 0.09, 0.05); // droplet plop
       } else if (name === 'click') {
         tone('sine', 820, 820, 0, 0.04, 0.04);
+      } else if (name === 'levelup') {
+        tone('sine', 660, 660, 0, 0.07, 0.05);
+        tone('sine', 880, 880, 0.07, 0.07, 0.05);
+        tone('sine', 1320, 1320, 0.14, 0.12, 0.05);
       } else if (name === 'sell') {
         tone('sine', 784, 784, 0, 0.08, 0.06);
         tone('sine', 587, 587, 0.08, 0.1, 0.06);
@@ -2894,6 +2919,10 @@ function boot(THREE, OrbitControls, mergeGeometries, RoomEnvironment) {
       } else if (ev.type === 'starving') {
         const sp = Game.SPECIES_BY_ID.get(ev.speciesId);
         if (sp) ui.showToast('⚠️ ' + sp.name + ' is starving! Feed it soon!');
+      } else if (ev.type === 'levelup') {
+        const sp = Game.SPECIES_BY_ID.get(ev.speciesId);
+        if (window.__aquarium.onSound) window.__aquarium.onSound('levelup');
+        if (sp) ui.showToast('⬆️ ' + sp.name + ' is now level ' + ev.level + '!');
       } else if (ev.type === 'death') {
         const sp = Game.SPECIES_BY_ID.get(ev.speciesId);
         if (window.__aquarium.onSound) window.__aquarium.onSound('death');
