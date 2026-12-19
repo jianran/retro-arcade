@@ -1,6 +1,6 @@
 # Retro Arcade
 
-A neon arcade hub — 17 games, one cabinet. Open `index.html` and play.
+A neon arcade hub — 18 games, one cabinet. Open `index.html` and play.
 
 ## Games
 
@@ -23,6 +23,7 @@ A neon arcade hub — 17 games, one cabinet. Open `index.html` and play.
 | 15 | ⭕ Neon Tic-Tac-Toe | Three in a row — 2P hotseat or VS CPU; ties grow the board and the win line |
 | 16 | 🔴 Neon Connect-4 | Four in a row — 2P hotseat or VS CPU (easy or alpha-beta hard) |
 | 17 | ⚡ Quidditch Snitch Rush | Catch the snitch in 30s — a warm-up that leads into the Hogwarts Game Room |
+| 18 | 🌊 Half-Blood Defense | A Percy Jackson fan game — water-blast monsters before they cross the camp border |
 
 ## Tokens
 
@@ -41,4 +42,4 @@ Double-click `index.html`, or serve it:
 bash start.sh          # → http://127.0.0.1:8137/
 ```
 
-Keys `1`–`17` launch games from the hub.
+Keys `1`–`18` launch games from the hub.

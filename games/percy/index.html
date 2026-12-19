@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Half-Blood Defense</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: radial-gradient(ellipse at 50% 25%, #0d2540 0%, #050d1a 75%); color: #eaf6ff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex;
+  align-items: center; justify-content: center; overflow: hidden; -webkit-user-select: none; user-select: none; }
+#app { text-align: center; width: 100%; max-width: 760px; padding: 0 16px; }
+h1 { font-size: 36px; letter-spacing: 1px; color: #7fd4ff; text-shadow: 0 0 18px rgba(80, 180, 255, 0.7); margin-bottom: 2px; }
+#sub { font-size: 13px; color: #9fc4e8; margin-bottom: 10px; }
+#hud { display: flex; justify-content: center; gap: 26px; font-size: 15px; font-weight: 700; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+#hud .t { color: #7fa8d0; }
+canvas { display: block; margin: 0 auto; border-radius: 16px; cursor: crosshair;
+  border: 2px solid rgba(127, 212, 255, 0.35); background: linear-gradient(#0d2540, #123a5e); }
+#end { display: none; margin-top: 12px; }
+#goBtn { margin-top: 12px; }
+#rank { font-size: 20px; font-weight: 800; color: #ffd65a; margin-bottom: 6px; }
+button { padding: 11px 24px; border: 1px solid rgba(127, 212, 255, 0.5); border-radius: 22px; background: rgba(20, 40, 70, 0.85);
+  color: #eaf6ff; font-size: 15px; font-weight: 800; cursor: pointer; }
+button:hover { background: rgba(35, 60, 100, 0.95); }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>🌊 HALF-BLOOD DEFENSE</h1>
+  <div id="sub">A Percy Jackson fan game — hold the border. Click the monsters to blast them with water!</div>
+  <div id="hud">
+    <span class="t">Drachmas</span><span id="score">0</span>
+    <span class="t">Wave</span><span id="wave">1/6</span>
+    <span class="t">Camp</span><span id="hp">♥♥♥</span>
+    <span class="t">Combo</span><span id="combo">x1</span>
+  </div>
+  <canvas id="cv" width="720" height="480"></canvas>
+  <div id="end">
+    <div id="rank"></div>
+  </div>
+  <button id="goBtn">Defend the camp!</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const cv = document.getElementById('cv'), g = cv.getContext('2d');
+  const scoreEl = document.getElementById('score'), waveEl = document.getElementById('wave'),
+        hpEl = document.getElementById('hp'), comboEl = document.getElementById('combo'),
+        endEl = document.getElementById('end'), rankEl = document.getElementById('rank'),
+        goBtn = document.getElementById('goBtn');
+  const W = cv.width, H = cv.height, BORDER = H - 62;
+
+  const TYPES = {
+    hellhound: { name: 'Hellhound', hp: 1, speed: 64, w: 44, h: 34, pts: 10, color: '#8a2a1a' },
+    harpy:     { name: 'Harpy',     hp: 1, speed: 92, w: 40, h: 34, pts: 15, color: '#b070c0' },
+    empousa:   { name: 'Empousa',   hp: 2, speed: 55, w: 42, h: 40, pts: 30, color: '#d0508a' },
+    cyclops:   { name: 'Cyclops',   hp: 3, speed: 38, w: 54, h: 52, pts: 60, color: '#c8953d' },
+    minotaur:  { name: 'Minotaur',  hp: 14, speed: 30, w: 64, h: 62, pts: 500, color: '#5e4422' },
+  };
+
+  let running = false, score = 0, camp = 3, wave = 0, combo = 0, comboTimer = 0;
+  let monsters = [], blasts = [], spawnQueue = [], spawnTimer = 0, waveBanner = '', waveBannerT = 0;
+  let over = false;
+
+  const audio = (() => {
+    let ctx = null;
+    const beep = (f0, f1, dur, type, vol) => {
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator(), gn = ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+      gn.gain.setValueAtTime(vol || 0.06, t);
+      gn.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(gn); gn.connect(ctx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    };
+    return {
+      ensure() { if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC(); } if (ctx && ctx.state === 'suspended') ctx.resume(); },
+      hit() { beep(700, 300, 0.08, 'sine', 0.05); },
+      kill() { beep(500, 900, 0.1, 'triangle', 0.07); },
+      hurt() { beep(180, 90, 0.25, 'square', 0.06); },
+      waveStart() { beep(440, 440, 0.1, 'square', 0.04); beep(660, 660, 0.12, 'square', 0.04); },
+    };
+  })();
+
+  function makeWave(n) {
+    const list = [];
+    const mk = (type, delay) => list.push({ type, delay });
+    if (n === 1) { for (let i = 0; i < 5; i++) mk('hellhound', i * 0.7); }
+    else if (n === 2) { for (let i = 0; i < 6; i++) mk('hellhound', i * 0.55); for (let i = 0; i < 2; i++) mk('harpy', 1 + i * 0.8); }
+    else if (n === 3) { for (let i = 0; i < 4; i++) mk('harpy', i * 0.5); for (let i = 0; i < 3; i++) mk('empousa', 0.5 + i * 1.1); }
+    else if (n === 4) { for (let i = 0; i < 5; i++) mk('empousa', i * 0.7); for (let i = 0; i < 2; i++) mk('cyclops', 1 + i * 1.4); }
+    else if (n === 5) { for (let i = 0; i < 4; i++) mk('harpy', i * 0.45); for (let i = 0; i < 3; i++) mk('cyclops', 0.8 + i * 1.3); for (let i = 0; i < 3; i++) mk('empousa', 1.5 + i * 0.8); }
+    else { mk('minotaur', 0.5); for (let i = 0; i < 3; i++) mk('hellhound', 3 + i * 0.8); for (let i = 0; i < 2; i++) mk('empousa', 4 + i * 1); }
+    return list;
+  }
+
+  function startWave() {
+    if (over) return;
+    wave++;
+    waveEl.textContent = wave + '/6';
+    spawnQueue = makeWave(wave);
+    spawnTimer = 0;
+    waveBanner = 'WAVE ' + wave + (wave === 6 ? ' — THE MINOTAUR' : '');
+    waveBannerT = 2;
+    audio.waveStart();
+  }
+
+  function spawn(t) {
+    const lane = 0.1 + Math.random() * 0.8;
+    const m = Object.assign({}, TYPES[t.type], {
+      x: 40 + lane * (W - 80), y: -50, hp: TYPES[t.type].hp, zig: Math.random() * 7,
+    });
+    monsters.push(m);
+  }
+
+  function blast(x, y) {
+    blasts.push({ x, y, life: 0.35, maxLife: 0.35 });
+  }
+
+  function hitMonster(m) {
+    m.hp--;
+    audio.hit();
+    blast(m.x, m.y);
+    if (m.hp <= 0) {
+      m.dead = true;
+      score += m.pts * combo;
+      combo++;
+      comboTimer = 2;
+      scoreEl.textContent = score;
+      comboEl.textContent = 'x' + combo;
+      audio.kill();
+    }
+  }
+
+  function tick(dt) {
+    if (waveBannerT > 0) waveBannerT -= dt;
+    // spawning
+    if (spawnQueue.length) {
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        const s = spawnQueue.shift();
+        spawn(s);
+        spawnTimer = s.delay;
+      }
+    }
+    // monsters
+    for (const m of monsters) {
+      m.y += m.speed * dt;
+      m.x += Math.sin((m.y / 60) * (m.zig || 1)) * 26 * dt;
+      if (m.y >= BORDER && !m.dead) {
+        m.dead = true;
+        camp--;
+        hpEl.textContent = '♥'.repeat(Math.max(0, camp));
+        combo = 0; comboEl.textContent = 'x1';
+        audio.hurt();
+        if (camp <= 0) endGame();
+      }
+    }
+    monsters = monsters.filter((m) => !m.dead);
+    // wave cleared
+    if (!monsters.length && !spawnQueue.length && wave > 0 && !over) {
+      if (wave >= 6) endGame(true);
+      else setTimeout(startWave, 1200);
+    }
+    // blasts + combo decay
+    for (const b of blasts) b.life -= dt;
+    blasts = blasts.filter((b) => b.life > 0);
+    if (combo > 1) { comboTimer -= dt; if (comboTimer <= 0) { combo = 1; comboEl.textContent = 'x1'; } }
+  }
+
+  function draw() {
+    // sky + distant camp
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = '#16324f';
+    g.fillRect(0, 0, W, BORDER + 4);
+    // border
+    g.fillStyle = '#f08c2a';
+    g.fillRect(0, BORDER, W, 6);
+    g.fillStyle = '#7a4a12';
+    g.fillRect(0, BORDER + 6, W, H - BORDER - 6);
+    // camp flag
+    g.fillStyle = '#ccc';
+    g.fillRect(W / 2 - 2, BORDER - 52, 4, 52);
+    g.fillStyle = '#f08c2a';
+    g.beginPath(); g.moveTo(W / 2 + 2, BORDER - 52); g.lineTo(W / 2 + 30, BORDER - 44); g.lineTo(W / 2 + 2, BORDER - 36); g.closePath(); g.fill();
+    // monsters
+    for (const m of monsters) drawMonster(m);
+    // blasts
+    for (const b of blasts) {
+      const a = b.life / b.maxLife;
+      g.strokeStyle = 'rgba(120, 210, 255, ' + a + ')';
+      g.lineWidth = 3;
+      g.beginPath(); g.arc(b.x, b.y, (1 - a) * 26 + 5, 0, 7); g.stroke();
+      g.fillStyle = 'rgba(180, 230, 255, ' + (a * 0.8) + ')';
+      g.beginPath(); g.arc(b.x, b.y, (1 - a) * 10 + 2, 0, 7); g.fill();
+    }
+    // banner
+    if (waveBannerT > 0) {
+      g.fillStyle = 'rgba(5, 13, 26, 0.6)';
+      g.fillRect(0, H / 2 - 34, W, 68);
+      g.fillStyle = '#ffd65a';
+      g.font = 'bold 30px system-ui';
+      g.textAlign = 'center';
+      g.fillText(waveBanner, W / 2, H / 2 + 11);
+      g.textAlign = 'start';
+    }
+  }
+
+  function drawMonster(m) {
+    const { x, y, w, h } = m;
+    const t = Date.now() / 140;
+    g.save();
+    g.translate(x, y);
+    if (m.type === 'hellhound') {
+      g.fillStyle = '#5e1a10'; g.beginPath(); g.ellipse(0, 0, w / 2, h / 2, 0, 0, 7); g.fill();
+      g.fillStyle = '#8a2a1a'; g.beginPath(); g.arc(0, -h * 0.25, w * 0.32, 0, 7); g.fill();
+      g.fillStyle = '#ff5a2a';
+      g.beginPath(); g.arc(-7, -h * 0.3, 3.5, 0, 7); g.fill();
+      g.beginPath(); g.arc(7, -h * 0.3, 3.5, 0, 7); g.fill();
+    } else if (m.type === 'harpy') {
+      g.fillStyle = '#7a4aa0'; g.beginPath(); g.ellipse(0, 0, w * 0.36, h * 0.42, 0, 0, 7); g.fill();
+      for (const s of [-1, 1]) {
+        g.fillStyle = '#b070c0';
+        g.beginPath(); g.ellipse(s * w * 0.34, -4, 11 + Math.sin(t * 8) * 4, 5, s * 0.5, 0, 7); g.fill();
+      }
+      g.fillStyle = '#ffd65a';
+      g.beginPath(); g.arc(-6, -5, 2.5, 0, 7); g.fill(); g.beginPath(); g.arc(6, -5, 2.5, 0, 7); g.fill();
+    } else if (m.type === 'empousa') {
+      g.fillStyle = '#a03060'; g.beginPath(); g.ellipse(0, 0, w * 0.36, h * 0.45, 0, 0, 7); g.fill();
+      g.fillStyle = '#d0508a'; g.beginPath(); g.arc(0, -6, w * 0.22, 0, 7); g.fill();
+      g.fillStyle = '#ff4a4a';
+      g.beginPath(); g.arc(-6, -8, 3, 0, 7); g.fill(); g.beginPath(); g.arc(6, -8, 3, 0, 7); g.fill();
+    } else if (m.type === 'cyclops') {
+      g.fillStyle = '#a87a2e'; g.beginPath(); g.ellipse(0, 0, w * 0.4, h * 0.45, 0, 0, 7); g.fill();
+      g.fillStyle = '#c8953d'; g.beginPath(); g.arc(0, -8, w * 0.28, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -8, 5, 0, 7); g.fill();
+      g.fillStyle = '#000'; g.beginPath(); g.arc(0, -8, 2.5, 0, 7); g.fill();
+    } else { // minotaur
+      g.fillStyle = '#4a3016'; g.beginPath(); g.ellipse(0, 0, w * 0.4, h * 0.45, 0, 0, 7); g.fill();
+      g.fillStyle = '#5e4422'; g.beginPath(); g.arc(0, -8, w * 0.26, 0, 7); g.fill();
+      g.fillStyle = '#c9a24a';
+      g.beginPath(); g.moveTo(-10, -16); g.lineTo(-16, -30); g.lineTo(-5, -18); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(10, -16); g.lineTo(16, -30); g.lineTo(5, -18); g.closePath(); g.fill();
+      g.fillStyle = '#ff5a2a';
+      g.beginPath(); g.arc(-6, -6, 3, 0, 7); g.fill(); g.beginPath(); g.arc(6, -6, 3, 0, 7); g.fill();
+    }
+    // hp pips
+    if (m.hp > 1) {
+      g.fillStyle = 'rgba(255,255,255,0.85)';
+      for (let i = 0; i < m.hp; i++) g.fillRect(-w / 2 + 4 + i * 7, -h / 2 - 8, 5, 3);
+    }
+    g.restore();
+  }
+
+  function endGame(won) {
+    if (over) return;
+    over = true;
+    running = false;
+    endEl.style.display = 'block';
+    goBtn.textContent = 'Play again';
+    rankEl.textContent = won
+      ? '🏆 CAMP SAVED! ' + score + ' drachmas — you are a hero of Olympus!'
+      : '💀 The camp has fallen — ' + score + ' drachmas. The Oracle expected better.';
+  }
+
+  cv.addEventListener('pointerdown', (e) => {
+    if (!running) return;
+    audio.ensure();
+    const rect = cv.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (W / rect.width);
+    const y = (e.clientY - rect.top) * (H / rect.height);
+    let hit = null;
+    for (const m of monsters) {
+      if (Math.abs(x - m.x) < m.w / 2 + 6 && Math.abs(y - m.y) < m.h / 2 + 6) { hit = m; break; }
+    }
+    if (hit) hitMonster(hit);
+    else blast(x, y); // a miss still splashes — no combo reset for now
+  });
+
+  goBtn.addEventListener('click', () => {
+    score = 0; camp = 3; wave = 0; combo = 1; over = false;
+    monsters = []; blasts = []; spawnQueue = []; waveBannerT = 0;
+    scoreEl.textContent = '0';
+    hpEl.textContent = '♥♥♥';
+    comboEl.textContent = 'x1';
+    endEl.style.display = 'none';
+    running = true;
+    audio.ensure();
+    startWave();
+  });
+
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (!running) return;
+    let dt = (now - last) / 1000;
+    last = now;
+    if (dt > 0.05) dt = 0.05;
+    tick(dt);
+    draw();
+  }
+  let last = 0;
+  draw();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
