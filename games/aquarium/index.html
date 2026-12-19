@@ -172,9 +172,9 @@ canvas { display: block; touch-action: none; }
 (function () {
   'use strict';
 
-  // Tank bounds, pinned for sim and render: water surface y=0, floor y=-6. The box is much
-  // wider than the old glass tank now that the whole screen is the aquarium.
-  const BOUNDS = { xMin: -25, xMax: 25, yMin: -6, yMax: 0, zMin: -16, zMax: 16 };
+  // Tank bounds, pinned for sim and render: water surface y=0, floor y=-6. The box is huge now
+  // (far beyond the visible water), so fish can effectively go anywhere — no visible walls.
+  const BOUNDS = { xMin: -80, xMax: 80, yMin: -6, yMax: 0, zMin: -60, zMax: 60 };
   const FULL = 100; // satedness ceiling
 
   // ---- Economy: species ladder (rarity tiers drive the mystery-pack odds) --------------------
@@ -623,9 +623,16 @@ canvas { display: block; touch-action: none; }
   const LIMITS = new Map(SPECIES.map((sp) => [sp.id, limitsFor(sp)]));
   const fishLimits = (speciesId) => LIMITS.get(speciesId);
 
+  // Wander targets favour the middle of the world but can reach anywhere, so the screen stays
+  // lively while fish roam free (squared distribution: mostly near the centre, long tails).
+  const biased = (lo, mid, hi) => {
+    const t = Math.random() * Math.random();
+    return Math.random() < 0.5 ? mid - t * (mid - lo) : mid + t * (hi - mid);
+  };
+
   function randomPos(speciesId) {
     const L = LIMITS.get(speciesId);
-    return { x: rand(L.xMin, L.xMax), y: rand(L.yMin, L.yMax), z: rand(L.zMin, L.zMax) };
+    return { x: biased(L.xMin, 0, L.xMax), y: rand(L.yMin, L.yMax), z: biased(L.zMin, 0, L.zMax) };
   }
 
   function randomDir() {
@@ -1047,7 +1054,7 @@ canvas { display: block; touch-action: none; }
         f.retarget = (f.retarget || 0) - dt;
         if (!f.target || f.retarget <= 0 ||
             Math.hypot(f.target.x - f.pos.x, f.target.y - f.pos.y, f.target.z - f.pos.z) < 0.3) {
-          f.target = { x: rand(L.xMin, L.xMax), y: rand(L.yMin, L.yMax), z: rand(L.zMin, L.zMax) };
+          f.target = { x: biased(L.xMin, 0, L.xMax), y: rand(L.yMin, L.yMax), z: biased(L.zMin, 0, L.zMax) };
           f.retarget = rand(4, 8);
         }
         goal = f.target;
@@ -2256,7 +2263,7 @@ function createUI(state, kv) {
   const tankCount = $('#tankCount'), dexHead = $('#dexHead'), deathCount = $('#deathCount');
   const vipBtn = $('#vipBtn'), vipPanel = $('#vipPanel'), vipList = $('#vipList'), vipSub = $('#vipSub');
   const gameOver = $('#gameOver'), goSub = $('#goSub'), goStart = $('#goStart'), goRestart = $('#goRestart');
-  $('#gameVer').textContent = 'v15'; // version marker — if this is missing, the browser is showing an old copy
+  $('#gameVer').textContent = 'v16'; // version marker — if this is missing, the browser is showing an old copy
 
   // ---- Game over: every fish can die; an empty tank needs a way forward -----------------------
   let gameOverShown = false;
