@@ -274,6 +274,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
 
   function damageMonster(m, dmg, color) {
     m.hp -= dmg;
+    m.touched = true;
     burst(m.x, m.y, color);
     if (m.hp <= 0 && !m.dead) {
       m.dead = true;
@@ -553,8 +554,8 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       g.fillText(m.emoji, 0, 7);
       g.textAlign = 'start';
     }
-    // hp bar
-    if (m.maxHp) {
+    // hp bar — monsters only show theirs once they've been hit
+    if (m.maxHp && (!isMonster || m.touched)) {
       const pct = Math.max(0, m.hp / m.maxHp);
       g.fillStyle = 'rgba(0,0,0,0.55)';
       g.fillRect(-w / 2, -h / 2 - 10, w, 4);
