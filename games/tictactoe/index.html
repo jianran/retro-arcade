@@ -45,7 +45,7 @@ h1 { font-size: 42px; letter-spacing: 2px; text-shadow: 0 0 18px rgba(80, 200, 2
 <body>
 <div id="app">
   <h1>NEON TIC-TAC-TOE</h1>
-  <div id="sub">Three in a row wins — versus a friend or the CPU</div>
+  <div id="sub">Win a full row — versus a friend or the CPU. Ties grow the board and the win line!</div>
 
   <div id="menu">
     <div class="menu-title">Choose a mode</div>
@@ -67,7 +67,10 @@ h1 { font-size: 42px; letter-spacing: 2px; text-shadow: 0 0 18px rgba(80, 200, 2
 <script>
 (function () {
   'use strict';
-  const WIN_LEN = 3, MAX_SIZE = 6;
+  const MAX_SIZE = 6;
+  // The win length grows with the board: 3 in a row on 3x3, 4 on 4x4, etc.
+  // So right after a tie expands the board, carried-over 3-line threats can't win instantly.
+  const winLenFor = (n) => n;
 
   const $ = (s) => document.querySelector(s);
   const menu = $('#menu'), game = $('#game'), boardEl = $('#board'), statusEl = $('#status'),
@@ -79,18 +82,19 @@ h1 { font-size: 42px; letter-spacing: 2px; text-shadow: 0 0 18px rgba(80, 200, 2
   const EMPTY = 0, X = 1, O = 2;
   const mark = (v) => (v === X ? 'X' : v === O ? 'O' : '');
 
-  // Every 3-long line (rows, cols, diagonals) on an n x n board.
+  // Every win-length line (rows, cols, diagonals) on an n x n board.
   const linesCache = {};
   function linesFor(n) {
     if (linesCache[n]) return linesCache[n];
+    const len = winLenFor(n);
     const lines = [];
-    for (let r = 0; r < n; r++) for (let c = 0; c <= n - WIN_LEN; c++)
-      lines.push(Array.from({ length: WIN_LEN }, (_, k) => r * n + c + k));
-    for (let c = 0; c < n; c++) for (let r = 0; r <= n - WIN_LEN; r++)
-      lines.push(Array.from({ length: WIN_LEN }, (_, k) => (r + k) * n + c));
-    for (let r = 0; r <= n - WIN_LEN; r++) for (let c = 0; c <= n - WIN_LEN; c++) {
-      lines.push(Array.from({ length: WIN_LEN }, (_, k) => (r + k) * n + c + k));
-      lines.push(Array.from({ length: WIN_LEN }, (_, k) => (r + k) * n + c + WIN_LEN - 1 - k));
+    for (let r = 0; r < n; r++) for (let c = 0; c <= n - len; c++)
+      lines.push(Array.from({ length: len }, (_, k) => r * n + c + k));
+    for (let c = 0; c < n; c++) for (let r = 0; r <= n - len; r++)
+      lines.push(Array.from({ length: len }, (_, k) => (r + k) * n + c));
+    for (let r = 0; r <= n - len; r++) for (let c = 0; c <= n - len; c++) {
+      lines.push(Array.from({ length: len }, (_, k) => (r + k) * n + c + k));
+      lines.push(Array.from({ length: len }, (_, k) => (r + k) * n + c + len - 1 - k));
     }
     linesCache[n] = lines;
     return lines;
@@ -168,7 +172,7 @@ h1 { font-size: 42px; letter-spacing: 2px; text-shadow: 0 0 18px rgba(80, 200, 2
       cells[r * size + c] = old[r * oldSize + c];
     buildBoard();
     paint();
-    statusEl.textContent = '🤝 Tie! The board grows to ' + size + '×' + size + ' — keep playing!';
+    statusEl.textContent = '🤝 Tie! The board grows to ' + size + '×' + size + ' — now ' + size + ' in a row wins!';
     turn = turn === X ? O : X;
   }
 
@@ -286,9 +290,9 @@ h1 { font-size: 42px; letter-spacing: 2px; text-shadow: 0 0 18px rgba(80, 200, 2
   function startMode(m) {
     mode = m;
     score = { x: 0, o: 0, d: 0 };
-    vsLabel.textContent = m === '2p' ? 'X and O take turns — click a square. Ties expand the board!'
-      : m === 'easy' ? 'You are X — the CPU makes mistakes. Ties expand the board!'
-      : 'You are X — the CPU plays perfectly. Ties expand the board!';
+    vsLabel.textContent = m === '2p' ? 'X and O take turns — click a square. Ties grow the board and the win line!'
+      : m === 'easy' ? 'You are X — the CPU makes mistakes. Ties grow the board and the win line!'
+      : 'You are X — the CPU plays perfectly. Ties grow the board and the win line!';
     menu.style.display = 'none';
     game.style.display = 'block';
     first = O; // newRound flips it, so X starts the first round

@@ -20,7 +20,7 @@ A neon arcade hub — 15 games, one cabinet. Open `index.html` and play.
 | 12 | 🐲 Dragon Flight | Flappy dragon — dodge obstacles, grab rings, solo or up to 3 players |
 | 13 | 🚀 Rocket Forge | Design rockets from parts, fly to the Kármán line — heat, debris, parachute landing |
 | 14 | 🐠 Aquarium Empire | Feed 41 fish species, open mystery packs, grow an idle empire — works fully offline |
-| 15 | ⭕ Neon Tic-Tac-Toe | Three in a row — 2P hotseat or VS CPU (easy or perfect minimax) |
+| 15 | ⭕ Neon Tic-Tac-Toe | Three in a row — 2P hotseat or VS CPU; ties grow the board and the win line |
 
 ## Tokens
 
