@@ -223,7 +223,7 @@ SB.Input = {
   init() {
     window.addEventListener('keydown', e => {
       if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyZ','KeyX','Enter','Escape','ShiftLeft','ShiftRight',
-           'KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','Digit1','Digit2','KeyC','Backspace','Digit0','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].includes(e.code)) {
+           'KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyP','Digit1','Digit2','KeyC','Backspace','Digit0','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].includes(e.code)) {
         e.preventDefault();
         SB.Input._keys[e.code] = true;
       }
@@ -4721,12 +4721,15 @@ SB.Scenes = {
   _transitionTarget: null,
   _pendingMode: '1P', // default to 1P
   _pendingDiff: 'medium', // default difficulty
+  _paused: false,
+  _pauseClicked: false,
 
   switchTo(name, keepData) {
     // keepData preserves score/floorNum/lives across the level transition (stage clear),
     // which would otherwise be wiped and restart the player on floor 1 forever.
     if (!keepData) this._data = {};
     this._current = name;
+    this._paused = false;
     this._transitionTimer = 0;
     this._transitionTarget = null;
     if (name === 'Playing') this._initPlaying();
@@ -4911,6 +4914,14 @@ SB.Scenes = {
   },
 
   update(dt) {
+    // Pause toggle (P key or the on-screen button) — works while paused too
+    if (this._current === 'Playing' && (SB.Input.pressed('KeyP') || this._pauseClicked)) {
+      this._pauseClicked = false;
+      this._paused = !this._paused;
+      SB.Audio.sfxJump();
+    }
+    if (this._paused) return;
+
     // Handle transitions
     if (this._transitionTimer > 0) {
       this._transitionTimer -= dt;
@@ -5817,6 +5828,33 @@ SB.Scenes = {
       case 'GameOver': this._renderGameOver(ctx); break;
       case 'Victory': this._renderVictory(ctx); break;
     }
+    // Pause button + overlay
+    if (this._current === 'Playing') {
+      const bx = SB.CONFIG.W - 46, by = 8, bw = 38, bh = 28;
+      ctx.save();
+      ctx.fillStyle = 'rgba(10,20,40,0.55)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(bx + 12, by + 8, 5, 12);
+      ctx.fillRect(bx + 22, by + 8, 5, 12);
+      ctx.restore();
+      if (this._paused) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(5,8,20,0.72)';
+        ctx.fillRect(0, 0, SB.CONFIG.W, SB.CONFIG.H);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#eaf6ff';
+        ctx.font = 'bold 34px monospace';
+        ctx.fillText('PAUSED', SB.CONFIG.W / 2, SB.CONFIG.H / 2 - 30);
+        ctx.font = '14px monospace';
+        ctx.fillStyle = '#8fe6ff';
+        ctx.fillText('Press P or tap the pause button to resume', SB.CONFIG.W / 2, SB.CONFIG.H / 2 + 4);
+        ctx.textAlign = 'start';
+        ctx.restore();
+      }
+    }
     // Draw touch buttons on top of scene
     const showJumpSnow = this._current === 'Playing';
     const is2P = !!(this._data.player2 || this._pendingMode === '2P');
@@ -6029,7 +6067,7 @@ SB.Scenes = {
     // Version marker — if this is missing, the browser is showing an old copy
     ctx.fillStyle = '#556'; ctx.font = '10px monospace';
     ctx.textAlign = 'right';
-    ctx.fillText('v8', SB.CONFIG.W - 12, SB.CONFIG.H - 8);
+    ctx.fillText('v9', SB.CONFIG.W - 12, SB.CONFIG.H - 8);
     ctx.textAlign = 'start';
   },
 
@@ -6843,11 +6881,25 @@ SB.Game = {
     // (game over) with a mouse or finger — including inside the arcade hub iframe, where
     // keyboard focus sometimes never reaches the game.
     const clickToEnter = () => {
+      const cur = SB.Scenes._current;
+      if (cur !== 'Title' && cur !== 'GameOver') return; // only these screens use click-as-Enter
       SB.Input._keys['Enter'] = true;
       setTimeout(() => { SB.Input._keys['Enter'] = false; }, 120);
     };
     window.addEventListener('click', clickToEnter);
     window.addEventListener('touchend', clickToEnter);
+    // The pause button in the top-right
+    const pauseClick = (e) => {
+      if (SB.Scenes._current !== 'Playing') return;
+      const rect = canvas.getBoundingClientRect();
+      const cx = (e.clientX - rect.left) * (SB.CONFIG.W / rect.width);
+      const cy = (e.clientY - rect.top) * (SB.CONFIG.H / rect.height);
+      const bx = SB.CONFIG.W - 46, by = 8;
+      if (cx >= bx && cx <= bx + 38 && cy >= by && cy <= by + 28) {
+        SB.Scenes._pauseClicked = true;
+      }
+    };
+    window.addEventListener('click', pauseClick);
     this._lastTime = performance.now();
     requestAnimationFrame(t => this._loop(t));
   },
