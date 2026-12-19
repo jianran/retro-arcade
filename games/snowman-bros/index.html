@@ -5852,7 +5852,12 @@ SB.Scenes = {
     ctx.fillStyle = `rgba(255,255,255,${alpha})`;
     ctx.font = 'bold 20px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('PRESS ENTER TO START', SB.CONFIG.W/2, 555);
+    ctx.fillText('PRESS ENTER OR CLICK TO START', SB.CONFIG.W/2, 555);
+    ctx.textAlign = 'start';
+    // Version marker — if this is missing, the browser is showing an old copy
+    ctx.fillStyle = '#556'; ctx.font = '10px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('v5', SB.CONFIG.W - 12, SB.CONFIG.H - 8);
     ctx.textAlign = 'start';
   },
 
