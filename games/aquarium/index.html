@@ -647,9 +647,13 @@ canvas { display: block; touch-action: none; }
   }
 
   function createState() {
+    const starters = [makeFish('goldfish', 1, FULL), makeFish('goldfish', 2, FULL)];
+    // The two starter goldfish begin mid-tank, side by side, where the camera looks.
+    starters[0].pos = { x: -1.2, y: -3, z: 0 };
+    starters[1].pos = { x: 1.2, y: -3, z: 0 };
     return {
       points: 25, // starter cash: one cheap pack plus feed, so the first taps work
-      fish: [makeFish('goldfish', 1, FULL), makeFish('goldfish', 2, FULL)],
+      fish: starters,
       pellets: [],
       events: [],
       deaths: 0,
@@ -2263,7 +2267,7 @@ function createUI(state, kv) {
   const tankCount = $('#tankCount'), dexHead = $('#dexHead'), deathCount = $('#deathCount');
   const vipBtn = $('#vipBtn'), vipPanel = $('#vipPanel'), vipList = $('#vipList'), vipSub = $('#vipSub');
   const gameOver = $('#gameOver'), goSub = $('#goSub'), goStart = $('#goStart'), goRestart = $('#goRestart');
-  $('#gameVer').textContent = 'v16'; // version marker — if this is missing, the browser is showing an old copy
+  $('#gameVer').textContent = 'v17'; // version marker — if this is missing, the browser is showing an old copy
 
   // ---- Game over: every fish can die; an empty tank needs a way forward -----------------------
   let gameOverShown = false;
