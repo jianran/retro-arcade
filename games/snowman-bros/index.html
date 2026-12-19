@@ -701,10 +701,14 @@ SB.Sprites = {
       const dy = drawY - y;
       ctx.translate(0, dy);
 
-      // Body (bright white snowball)
-      ctx.fillStyle = '#ffffff';
+      // Body (bright white snowball with soft shading)
+      const bg = ctx.createRadialGradient(x+w/2-4, y+h-20, 4, x+w/2, y+h-16, 18);
+      bg.addColorStop(0, '#ffffff');
+      bg.addColorStop(0.75, '#eef6ff');
+      bg.addColorStop(1, '#c9dcf2');
+      ctx.fillStyle = bg;
       ctx.strokeStyle = '#aaccff';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.5;
       ctx.shadowColor = '#ffffff';
       ctx.shadowBlur = 8;
       ctx.beginPath(); ctx.arc(x+w/2, y+h-16, 16, 0, Math.PI*2); ctx.fill(); ctx.stroke();
@@ -762,24 +766,38 @@ SB.Sprites = {
       ctx.fillText(letter, bodyCx + 1, bodyCy - 1);
       ctx.textAlign = 'start';
 
-      // Head
+      // Head (soft shaded snowball)
+      const ex = (facing || -1) > 0 ? 3 : -3;
+      const hg = ctx.createRadialGradient(x+w/2-3, y+7, 3, x+w/2, y+10, 13);
+      hg.addColorStop(0, '#ffffff');
+      hg.addColorStop(1, '#d5e7fb');
+      ctx.fillStyle = hg;
       ctx.strokeStyle = '#aaccff';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(x+w/2, y+10, 12, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      // Cheek blush
+      ctx.fillStyle = 'rgba(255,150,150,0.5)';
+      ctx.beginPath(); ctx.arc(x+w/2-ex-7, y+12, 2.5, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x+w/2-ex+15, y+12, 2.5, 0, Math.PI*2); ctx.fill();
       // Hat — brighter
       ctx.fillStyle = '#111';
       ctx.strokeStyle = '#444';
       ctx.lineWidth = 1;
       ctx.fillRect(x+w/2-10, y-6, 20, 4);
       ctx.fillRect(x+w/2-6, y-18, 12, 14);
-      // Eyes
+      // Eyes with glints
       ctx.fillStyle = '#000';
-      const ex = facing > 0 ? 3 : -3;
       ctx.beginPath(); ctx.arc(x+w/2+ex-3, y+7, 2.5, 0, Math.PI*2); ctx.fill();
       ctx.beginPath(); ctx.arc(x+w/2+ex+5, y+7, 2.5, 0, Math.PI*2); ctx.fill();
-      // Nose (bright carrot)
-      ctx.fillStyle = '#ff6600';
-      ctx.strokeStyle = '#ff8800';
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(x+w/2+ex-4, y+6, 1.2, 1.2);
+      ctx.fillRect(x+w/2+ex+4, y+6, 1.2, 1.2);
+      // Nose (shaded carrot)
+      const ng = ctx.createLinearGradient(x, y+8, x, y+16);
+      ng.addColorStop(0, '#ff9933');
+      ng.addColorStop(1, '#e64d00');
+      ctx.fillStyle = ng;
+      ctx.strokeStyle = '#cc5500';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(x+w/2+ex+12, y+10);
@@ -794,46 +812,56 @@ SB.Sprites = {
   drawGoblin(ctx, x, y, w, h, freezePct, facing) {
     ctx.save();
     const f = freezePct / 100;
-    // Brighter neon red body
-    const r = Math.floor(220*(1-f) + 255*f*0.7);
-    const g = Math.floor(30*(1-f) + 200*f*0.7);
-    const b = Math.floor(30*(1-f) + 200*f*0.7);
-    ctx.fillStyle = `rgb(${r},${g},${b})`;
-    ctx.fillRect(x+4, y+4, w-8, h-8);
-    // White outline for contrast
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x+3, y+3, w-6, h-6);
-    // Snow/freeze overlay
+    const bob = Math.sin(Date.now() / 120 + x * 0.05) * 1.5;
+    const gy = y + bob;
+    // Body: rounded with a hot gradient
+    const g1 = ctx.createLinearGradient(x, gy, x, gy + h);
+    g1.addColorStop(0, `rgba(${Math.floor(255*(1-f)+200*f)},${Math.floor(80*(1-f)+200*f)},${Math.floor(60*(1-f)+200*f)},1)`);
+    g1.addColorStop(1, `rgba(${Math.floor(150*(1-f)+180*f)},${Math.floor(20*(1-f)+180*f)},${Math.floor(20*(1-f)+180*f)},1)`);
+    ctx.fillStyle = g1;
+    ctx.beginPath(); ctx.roundRect(x + 2, gy + 2, w - 4, h - 4, 6); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(x + 2, gy + 2, w - 4, h - 4, 6); ctx.stroke();
     if (f > 0) {
       ctx.fillStyle = `rgba(200,230,255,${f*0.7})`;
-      ctx.fillRect(x+4, y+4, w-8, h-8);
+      ctx.beginPath(); ctx.roundRect(x + 2, gy + 2, w - 4, h - 4, 6); ctx.fill();
       if (f > 0.6) {
         ctx.fillStyle = `rgba(255,255,255,${f})`;
-        for(let i=0;i<3;i++) {
-          ctx.beginPath(); ctx.arc(x+6+i*8, y+6+i*5, 3*f, 0, Math.PI*2); ctx.fill();
-        }
+        for(let i=0;i<3;i++) { ctx.beginPath(); ctx.arc(x+8+i*7, gy+8+i*4, 3*f, 0, Math.PI*2); ctx.fill(); }
       }
     }
-    // Eyes — glowing yellow
+    // Eyes — glowing yellow, direction-aware with pupils
+    const ex = facing > 0 ? 3 : -3;
     ctx.fillStyle = '#ffff00';
     ctx.shadowColor = '#ffff00';
     ctx.shadowBlur = 4;
-    ctx.fillRect(x+6, y+8, 5, 5);
-    ctx.fillRect(x+17, y+8, 5, 5);
+    ctx.beginPath(); ctx.arc(x+9+ex, gy+11, 3.5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+19+ex, gy+11, 3.5, 0, Math.PI*2); ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.fillStyle = '#000';
-    ctx.fillRect(x+8, y+10, 2, 2);
-    ctx.fillRect(x+19, y+10, 2, 2);
-    // Horns
-    ctx.fillStyle = '#ff2222';
-    ctx.beginPath(); ctx.moveTo(x+6, y+4); ctx.lineTo(x+2, y-5); ctx.lineTo(x+10, y+4); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(x+22, y+4); ctx.lineTo(x+26, y-5); ctx.lineTo(x+18, y+4); ctx.fill();
+    ctx.fillStyle = '#200';
+    ctx.beginPath(); ctx.arc(x+10+ex, gy+11, 1.4, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+20+ex, gy+11, 1.4, 0, Math.PI*2); ctx.fill();
+    // Jagged toothy mouth
+    ctx.strokeStyle = '#ffdd88';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const tx = x + 8 + i * 4;
+      ctx.moveTo(tx, gy + 21); ctx.lineTo(tx + 2, gy + 18); ctx.lineTo(tx + 4, gy + 21);
+    }
+    ctx.stroke();
+    // Horns with gradient
+    const hg = ctx.createLinearGradient(x, gy - 6, x, gy + 4);
+    hg.addColorStop(0, '#ff5555'); hg.addColorStop(1, '#990000');
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.moveTo(x+7, gy+4); ctx.lineTo(x+3, gy-6); ctx.lineTo(x+11, gy+4); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x+21, gy+4); ctx.lineTo(x+25, gy-6); ctx.lineTo(x+17, gy+4); ctx.closePath(); ctx.fill();
     ctx.restore();
   },
 
   // Ninja (neon blue)
-  drawNinja(ctx, x, y, w, h, freezePct, tornado) {
+  drawNinja(ctx, x, y, w, h, freezePct, tornado, facing) {
     ctx.save();
     const f = freezePct / 100;
     if (tornado) {
@@ -850,125 +878,204 @@ SB.Sprites = {
       }
       ctx.shadowBlur = 0;
     } else {
-      ctx.fillStyle = `rgb(${Math.floor(20*(1-f))},${Math.floor(80*(1-f)+180*f*0.5)},${Math.floor(255*(1-f))})`;
-      ctx.fillRect(x+2, y+2, w-4, h-4);
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x+1, y+1, w-2, h-2);
+      const bob = Math.sin(Date.now() / 140 + x * 0.05) * 1.2;
+      const ny = y + bob;
+      // Body: rounded with a deep blue gradient
+      const g1 = ctx.createLinearGradient(x, ny, x, ny + h);
+      g1.addColorStop(0, `rgba(${Math.floor(60*(1-f)+150*f)},${Math.floor(130*(1-f)+210*f)},255,1)`);
+      g1.addColorStop(1, `rgba(${Math.floor(10*(1-f)+100*f)},${Math.floor(40*(1-f)+160*f)},${Math.floor(150*(1-f)+220*f)},1)`);
+      ctx.fillStyle = g1;
+      ctx.beginPath(); ctx.roundRect(x + 2, ny + 2, w - 4, h - 4, 6); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(x + 2, ny + 2, w - 4, h - 4, 6); ctx.stroke();
       if (f > 0) {
         ctx.fillStyle = `rgba(200,230,255,${f*0.7})`;
-        ctx.fillRect(x+2, y+2, w-4, h-4);
+        ctx.beginPath(); ctx.roundRect(x + 2, ny + 2, w - 4, h - 4, 6); ctx.fill();
       }
-      // Mask
-      ctx.fillStyle = '#000';
-      ctx.fillRect(x+4, y+6, w-8, 6);
+      // Headband with a fluttering tail
+      ctx.fillStyle = '#111';
+      ctx.fillRect(x + 2, ny + 4, w - 4, 5);
+      ctx.strokeStyle = '#ff3333';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x + w - 2, ny + 6);
+      ctx.quadraticCurveTo(x + w + 5, ny + 7 + Math.sin(Date.now() / 90) * 2, x + w - 1, ny + 12);
+      ctx.stroke();
+      // Eyes: direction-aware with pupils and glints
+      const ex = (facing || -1) > 0 ? 3 : -3;
       ctx.fillStyle = '#fff';
-      ctx.fillRect(x+7, y+7, 3, 3);
-      ctx.fillRect(x+17, y+7, 3, 3);
+      ctx.beginPath(); ctx.arc(x + 9 + ex, ny + 15, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 19 + ex, ny + 15, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#000';
+      ctx.beginPath(); ctx.arc(x + 10 + ex, ny + 15, 1.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 20 + ex, ny + 15, 1.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(x + 9 + ex, ny + 13.5, 1, 1);
+      ctx.fillRect(x + 19 + ex, ny + 13.5, 1, 1);
+      // Determined mouth line
+      ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x + 9, ny + 22); ctx.lineTo(x + 19, ny + 22); ctx.stroke();
     }
     ctx.restore();
   },
 
   // Green Monster (neon green, cheek puff tell)
-  drawMonster(ctx, x, y, w, h, freezePct, cheekPuff) {
+  drawMonster(ctx, x, y, w, h, freezePct, cheekPuff, facing) {
     ctx.save();
     const f = freezePct / 100;
     const puff = cheekPuff || 0;
-    ctx.fillStyle = `rgb(${Math.floor(20*(1-f))},${Math.floor(255*(1-f))},${Math.floor(40*(1-f))})`;
-    ctx.beginPath(); ctx.roundRect(x+2, y+2, w-4, h-4, 6); ctx.fill();
+    const bob = Math.sin(Date.now() / 130 + x * 0.04) * 1.5;
+    const my = y + bob;
+    // Body: rounded with a lush green gradient + pale belly
+    const g1 = ctx.createLinearGradient(x, my, x, my + h);
+    g1.addColorStop(0, `rgba(${Math.floor(80*(1-f)+180*f)},${Math.floor(255*(1-f))},${Math.floor(70*(1-f)+180*f)},1)`);
+    g1.addColorStop(1, `rgba(${Math.floor(10*(1-f)+130*f)},${Math.floor(120*(1-f)+200*f)},${Math.floor(20*(1-f)+190*f)},1)`);
+    ctx.fillStyle = g1;
+    ctx.beginPath(); ctx.roundRect(x + 2, my + 2, w - 4, h - 4, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(220,255,200,0.35)';
+    ctx.beginPath(); ctx.roundRect(x + 6, my + 14, w - 12, h - 16, 5); ctx.fill();
     if (f > 0) {
       ctx.fillStyle = `rgba(200,230,255,${f*0.7})`;
-      ctx.beginPath(); ctx.roundRect(x+2, y+2, w-4, h-4, 6); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(x + 2, my + 2, w - 4, h - 4, 7); ctx.fill();
     }
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(x+1, y+1, w-2, h-2, 6); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(x + 2, my + 2, w - 4, h - 4, 7); ctx.stroke();
     // Cheek puff tell — inflating before fire
     if (puff > 0) {
       const puffSize = puff * 20;
       ctx.fillStyle = '#88ff44';
-      ctx.beginPath(); ctx.arc(x+6, y+12, 4+puffSize*0.3, 0, Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.arc(x+w-6, y+12, 4+puffSize*0.3, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x+6, my+12, 4+puffSize*0.3, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x+w-6, my+12, 4+puffSize*0.3, 0, Math.PI*2); ctx.fill();
     }
-    // Mouth — glowing red
+    // Mouth — glowing with pointed teeth
     ctx.fillStyle = '#ff2200';
     ctx.shadowColor = '#ff4400';
     ctx.shadowBlur = 5;
-    ctx.fillRect(x+6, y+16, w-12, 8);
+    ctx.beginPath(); ctx.roundRect(x + 6, my + 16, w - 12, 8, 3); ctx.fill();
     ctx.shadowBlur = 0;
     ctx.fillStyle = '#fff';
-    for(let i=0;i<3;i++) ctx.fillRect(x+7+i*6, y+18, 3, 3);
-    // Eyes
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo(x + 8 + i * 5, my + 17);
+      ctx.lineTo(x + 10 + i * 5, my + 21);
+      ctx.lineTo(x + 12 + i * 5, my + 17);
+      ctx.closePath(); ctx.fill();
+    }
+    // Eyes: direction-aware with glints
+    const ex = (facing || -1) > 0 ? 3 : -3;
     ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(x+8, y+10, 5, 0, Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.arc(x+20, y+10, 5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+8+ex, my+10, 5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+20+ex, my+10, 5, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = '#000';
-    ctx.beginPath(); ctx.arc(x+8, y+10, 2.5, 0, Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.arc(x+20, y+10, 2.5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+9+ex, my+10, 2.5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+21+ex, my+10, 2.5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x+7+ex, my+8, 1.5, 1.5);
+    ctx.fillRect(x+19+ex, my+8, 1.5, 1.5);
     ctx.restore();
   },
 
   // Yellow Monkey (neon gold)
-  drawMonkey(ctx, x, y, w, h, freezePct) {
+  drawMonkey(ctx, x, y, w, h, freezePct, facing) {
     ctx.save();
     const f = freezePct / 100;
-    ctx.fillStyle = `rgb(${Math.floor(255*(1-f)+200*f*0.5)},${Math.floor(230*(1-f)+200*f*0.5)},${Math.floor(20*(1-f)+150*f*0.5)})`;
-    ctx.fillRect(x+2, y+2, w-4, h-4);
+    const bob = Math.sin(Date.now() / 110 + x * 0.06) * 1.8;
+    const my = y + bob;
+    // Body: rounded with a golden gradient + pale belly
+    const g1 = ctx.createLinearGradient(x, my, x, my + h);
+    g1.addColorStop(0, `rgba(${Math.floor(255*(1-f)+200*f)},${Math.floor(230*(1-f)+210*f)},${Math.floor(30*(1-f)+160*f)},1)`);
+    g1.addColorStop(1, `rgba(${Math.floor(200*(1-f)+170*f)},${Math.floor(140*(1-f)+170*f)},${Math.floor(10*(1-f)+130*f)},1)`);
+    ctx.fillStyle = g1;
+    ctx.beginPath(); ctx.roundRect(x + 2, my + 2, w - 4, h - 4, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,240,190,0.4)';
+    ctx.beginPath(); ctx.roundRect(x + 7, my + 13, w - 14, h - 15, 5); ctx.fill();
     if (f > 0) {
       ctx.fillStyle = `rgba(200,230,255,${f*0.7})`;
-      ctx.fillRect(x+2, y+2, w-4, h-4);
+      ctx.beginPath(); ctx.roundRect(x + 2, my + 2, w - 4, h - 4, 7); ctx.fill();
     }
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x+1, y+1, w-2, h-2);
-    // Ears
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(x + 2, my + 2, w - 4, h - 4, 7); ctx.stroke();
+    // Ears with inner detail
     ctx.fillStyle = '#ffcc00';
-    ctx.beginPath(); ctx.arc(x+4, y+4, 5, 0, Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.arc(x+24, y+4, 5, 0, Math.PI*2); ctx.fill();
-    // Eyes
+    ctx.beginPath(); ctx.arc(x+4, my+4, 5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+24, my+4, 5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#b8860b';
+    ctx.beginPath(); ctx.arc(x+4, my+4, 2.5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+24, my+4, 2.5, 0, Math.PI*2); ctx.fill();
+    // Eyes: direction-aware with glints
+    const ex = (facing || -1) > 0 ? 3 : -3;
     ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(x+10, y+10, 5, 0, Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.arc(x+18, y+10, 5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+10+ex, my+10, 5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+18+ex, my+10, 5, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = '#000';
-    ctx.beginPath(); ctx.arc(x+10, y+10, 2.5, 0, Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.arc(x+18, y+10, 2.5, 0, Math.PI*2); ctx.fill();
-    // Tail
+    ctx.beginPath(); ctx.arc(x+11+ex, my+10, 2.5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+19+ex, my+10, 2.5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x+9+ex, my+8, 1.5, 1.5);
+    ctx.fillRect(x+17+ex, my+8, 1.5, 1.5);
+    // Curly tail
     ctx.strokeStyle = '#ffaa00';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(x+24, y+20); ctx.quadraticCurveTo(x+32, y+8, x+28, y+2); ctx.stroke();
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x+24, my+20);
+    ctx.quadraticCurveTo(x+33, my+10, x+27, my+1);
+    ctx.quadraticCurveTo(x+31, my+5, x+29, my+3);
+    ctx.stroke();
     ctx.restore();
   },
 
   // Yeti (icy white-blue with neon accents)
-  drawYeti(ctx, x, y, w, h, freezePct) {
+  drawYeti(ctx, x, y, w, h, freezePct, facing) {
     ctx.save();
     const f = freezePct / 100;
-    ctx.fillStyle = `rgb(${Math.floor(220*(1-f)+255*f*0.5)},${Math.floor(220*(1-f)+255*f*0.5)},${Math.floor(255*(1-f))})`;
-    ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.fill();
+    const bob = Math.sin(Date.now() / 100 + x * 0.03) * 1.5;
+    const yy = y + bob;
+    // Body: rounded with an icy gradient
+    const g1 = ctx.createLinearGradient(x, yy, x, yy + h);
+    g1.addColorStop(0, `rgba(${Math.floor(240*(1-f)+255*f*0.6)},${Math.floor(240*(1-f)+255*f*0.6)},255,1)`);
+    g1.addColorStop(1, `rgba(${Math.floor(170*(1-f)+230*f*0.6)},${Math.floor(180*(1-f)+240*f*0.6)},${Math.floor(230*(1-f)+255*f*0.7)},1)`);
+    ctx.fillStyle = g1;
+    ctx.beginPath(); ctx.roundRect(x, yy, w, h, 8); ctx.fill();
     if (f > 0) {
       ctx.fillStyle = `rgba(200,230,255,${f*0.7})`;
-      ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(x, yy, w, h, 8); ctx.fill();
     }
     ctx.strokeStyle = '#aaccff';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.stroke();
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(x, yy, w, h, 8); ctx.stroke();
+    // Shaggy fur ridge on top
+    ctx.fillStyle = '#eef';
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.arc(x + 5 + i * 7, yy + 1, 3, Math.PI, Math.PI * 2);
+      ctx.fill();
+    }
     // Horns — glowing
     ctx.fillStyle = '#aaddff';
     ctx.shadowColor = '#88ccff';
     ctx.shadowBlur = 4;
-    ctx.beginPath(); ctx.moveTo(x+6, y); ctx.lineTo(x+2, y-12); ctx.lineTo(x+10, y); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(x+26, y); ctx.lineTo(x+30, y-12); ctx.lineTo(x+22, y); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x+6, yy); ctx.lineTo(x+2, yy-12); ctx.lineTo(x+10, yy); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x+26, yy); ctx.lineTo(x+30, yy-12); ctx.lineTo(x+22, yy); ctx.fill();
     ctx.shadowBlur = 0;
-    // Eyes — glowing red
+    // Eyes — glowing red, direction-aware
+    const ex = (facing || -1) > 0 ? 3 : -3;
     ctx.fillStyle = '#ff2222';
     ctx.shadowColor = '#ff0000';
     ctx.shadowBlur = 6;
-    ctx.beginPath(); ctx.arc(x+8, y+10, 4, 0, Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.arc(x+24, y+10, 4, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+8+ex, yy+10, 4, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+24+ex, yy+10, 4, 0, Math.PI*2); ctx.fill();
     ctx.shadowBlur = 0;
-    // Fur texture
-    ctx.fillStyle = '#eef';
-    for(let i=0;i<4;i++) ctx.fillRect(x+4+i*7, y+18, 4, 3);
+    ctx.fillStyle = '#600';
+    ctx.beginPath(); ctx.arc(x+9+ex, yy+10, 1.6, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+25+ex, yy+10, 1.6, 0, Math.PI*2); ctx.fill();
+    // Fangs
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.moveTo(x+10, yy+22); ctx.lineTo(x+12, yy+27); ctx.lineTo(x+14, yy+22); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x+16, yy+22); ctx.lineTo(x+18, yy+27); ctx.lineTo(x+20, yy+22); ctx.closePath(); ctx.fill();
     ctx.restore();
   },
 
@@ -1556,6 +1663,15 @@ SB.Sprites = {
       ctx.quadraticCurveTo(tx+Math.sin(t+i)*4, ty+8, tx+Math.cos(t+i)*3, ty+14);
       ctx.stroke();
     }
+    // Inner glow + eye spots
+    const jg = ctx.createRadialGradient(cx, cy - 3, 2, cx, cy - 3, w * 0.45);
+    jg.addColorStop(0, 'rgba(220,240,255,0.8)');
+    jg.addColorStop(1, 'rgba(160,210,250,0)');
+    ctx.fillStyle = jg;
+    ctx.beginPath(); ctx.ellipse(cx, cy - 3, w * 0.45, h * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#224466';
+    ctx.beginPath(); ctx.arc(cx - 6, cy - 4, 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + 6, cy - 4, 1.8, 0, Math.PI * 2); ctx.fill();
     // Ice overlay
     if (f > 0.3) { ctx.fillStyle = `rgba(200,230,255,${f*0.6})`; ctx.beginPath(); ctx.arc(cx, cy-2, w*0.3, 0, Math.PI*2); ctx.fill(); }
     ctx.restore();
@@ -1621,20 +1737,28 @@ SB.Sprites = {
     ctx.save(); const t = Date.now()/120;
     const cx = x + w/2, cy = y + h/2;
     const f = freezePct / 100;
-    // Snake body — emerald green
-    ctx.fillStyle = `rgb(${Math.floor(30*(1-f)+200*f*0.5)},${Math.floor(200*(1-f))},${Math.floor(50*(1-f)+200*f*0.5)})`;
-    ctx.strokeStyle = '#118833'; ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let i=0;i<8;i++) {
+    // Snake body — emerald segments with gradient
+    for (let i = 0; i < 8; i++) {
       const sx = x + 2 + i*3 + Math.sin(t+i)*2;
       const sy = cy + Math.sin(t*2+i)*2;
-      if (i===0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      const seg = ctx.createRadialGradient(sx, sy, 1, sx, sy, 4);
+      seg.addColorStop(0, `rgba(${Math.floor(90*(1-f)+230*f*0.6)},${Math.floor(255*(1-f))},${Math.floor(110*(1-f)+240*f*0.6)},1)`);
+      seg.addColorStop(1, `rgba(${Math.floor(15*(1-f)+160*f*0.6)},${Math.floor(140*(1-f))},${Math.floor(25*(1-f)+180*f*0.6)},1)`);
+      ctx.fillStyle = seg;
+      ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, Math.PI*2); ctx.fill();
     }
-    ctx.stroke(); ctx.lineWidth = 0;
-    // Head
-    ctx.fillStyle = '#22cc44';
+    // Head with eyes and a forked tongue
+    const hg2 = ctx.createRadialGradient(x+w-6, cy-1, 1, x+w-4, cy, 6);
+    hg2.addColorStop(0, '#66ff88'); hg2.addColorStop(1, '#119944');
+    ctx.fillStyle = hg2;
     ctx.beginPath(); ctx.arc(x+w-4, cy, 5, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#ff0'; ctx.beginPath(); ctx.arc(x+w-2, cy-1, 1.5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#ff0'; ctx.beginPath(); ctx.arc(x+w-2, cy-1.5, 1.6, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+w-6, cy+1.5, 1.3, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#ff4444'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x+w+1, cy); ctx.lineTo(x+w+5, cy);
+    ctx.moveTo(x+w+5, cy); ctx.lineTo(x+w+7, cy-2);
+    ctx.moveTo(x+w+5, cy); ctx.lineTo(x+w+7, cy+2);
+    ctx.stroke();
     // Ice overlay
     if (f > 0.3) { ctx.fillStyle = `rgba(200,230,255,${f*0.6})`; ctx.beginPath(); ctx.arc(cx, cy-1, w*0.35, 0, Math.PI*2); ctx.fill(); }
     ctx.restore();
@@ -2813,7 +2937,7 @@ SB.Ninja = class extends SB.Enemy {
   }
 
   draw(ctx) {
-    SB.Sprites.drawNinja(ctx, this.x, this.y, this.w, this.h, this.freezeLevel, this.inTornado);
+    SB.Sprites.drawNinja(ctx, this.x, this.y, this.w, this.h, this.freezeLevel, this.inTornado, this.facing);
   }
 };
 
@@ -2869,7 +2993,7 @@ SB.Monster = class extends SB.Enemy {
   }
 
   draw(ctx) {
-    SB.Sprites.drawMonster(ctx, this.x, this.y, this.w, this.h, this.freezeLevel, this.cheekPuff);
+    SB.Sprites.drawMonster(ctx, this.x, this.y, this.w, this.h, this.freezeLevel, this.cheekPuff, this.facing);
     for (const f of this.fires) {
       ctx.globalAlpha = f.life;
       SB.Sprites.drawFire(ctx, f.x, f.y, f.w, f.h);
@@ -2934,7 +3058,7 @@ SB.Monkey = class extends SB.Enemy {
   }
 
   draw(ctx) {
-    SB.Sprites.drawMonkey(ctx, this.x, this.y, this.w, this.h, this.freezeLevel);
+    SB.Sprites.drawMonkey(ctx, this.x, this.y, this.w, this.h, this.freezeLevel, this.facing);
   }
 };
 
@@ -3020,7 +3144,7 @@ SB.Yeti = class extends SB.Enemy {
   }
 
   draw(ctx) {
-    SB.Sprites.drawYeti(ctx, this.x, this.y, this.w, this.h, this.freezeLevel);
+    SB.Sprites.drawYeti(ctx, this.x, this.y, this.w, this.h, this.freezeLevel, this.facing);
     for (const b of this.bombs) {
       if (!b.exploded) {
         SB.Sprites.drawFireBomb(ctx, b.x, b.y, b.r);
@@ -5905,7 +6029,7 @@ SB.Scenes = {
     // Version marker — if this is missing, the browser is showing an old copy
     ctx.fillStyle = '#556'; ctx.font = '10px monospace';
     ctx.textAlign = 'right';
-    ctx.fillText('v7', SB.CONFIG.W - 12, SB.CONFIG.H - 8);
+    ctx.fillText('v8', SB.CONFIG.W - 12, SB.CONFIG.H - 8);
     ctx.textAlign = 'start';
   },
 
