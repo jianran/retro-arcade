@@ -283,7 +283,7 @@ canvas { display: block; touch-action: none; }
       fins: { base: 0x4a525c, tip: 0x2a3038, ray: 0x1c2228, rim: 0xf0f2f4 }, eye: 0x1c2228 },
     // legendary
     { id: 'greatwhite', name: 'Great White Shark', emoji: '🦈', value: 60000, income: 5000, bite: 40000, size: 2.6, color: 0x6a7a88, rarity: 'legendary',
-      shape: shapeCfg({ silhouette: 'chunky', top: { depth: 0.2, nose: 0.55 }, bot: { depth: 0.16 }, w: { depth: 0.16 }, dorsal: { t0: 0.38, t1: 0.52, h: 0.2, shape: 'tri', sweep: 0.9 }, dorsal2: { t0: 0.76, t1: 0.82, h: 0.05, shape: 'tri', sweep: 0.8 }, anal: { t0: 0.76, t1: 0.82, h: 0.05, shape: 'tri', sweep: 0.8 }, tail: { len: 0.4, half: 0.36, shape: 'lunate' }, eye: { t: 0.08, ang: 74, r: 0.02 }, swim: [0.6, 3.2] }),
+      shape: shapeCfg({ silhouette: 'torpedo', top: { depth: 0.18, peak: 0.42, nose: 0.4 }, bot: { depth: 0.14, nose: 0.4 }, w: { depth: 0.13 }, dorsal: { t0: 0.38, t1: 0.52, h: 0.2, shape: 'tri', sweep: 0.9 }, dorsal2: { t0: 0.76, t1: 0.82, h: 0.05, shape: 'tri', sweep: 0.8 }, anal: { t0: 0.76, t1: 0.82, h: 0.05, shape: 'tri', sweep: 0.8 }, tail: { len: 0.4, half: 0.34, shape: 'lunate' }, eye: { t: 0.08, ang: 74, r: 0.02 }, swim: [0.6, 3.2] }),
       skin: { top: 0x3a4a58, mid: 0x6a7a88, bot: 0xf0f4f4, topFrom: 0.25, topTo: 0.7 },
       fins: { base: 0x6a7a88, tip: 0x9aa8b4, ray: 0x3a4a58, edge: 0x2a3238 }, eye: 0x14181c },
     { id: 'sawfish', name: 'Sawfish', emoji: '🪚', value: 75000, income: 7000, bite: 56000, size: 2.8, color: 0x8a967e, rarity: 'legendary',
@@ -295,7 +295,7 @@ canvas { display: block; touch-action: none; }
       skin: { top: 0x6a7680, mid: 0x9aa6ae, bot: 0xcad2d6, spots: { color: 0xdce2e4, k: 0.5, th0: 0.6, th1: 0.75, kU: 5, kR: 1.3, h0: -0.9, h1: 0.9 } },
       fins: { base: 0x9aa6ae, tip: 0xcad2d6, ray: 0x6a7680 }, eye: 0x38404a },
     { id: 'orca', name: 'Orca', emoji: '🐋', value: 120000, income: 12000, bite: 96000, size: 3.2, color: 0x1c2024, rarity: 'legendary',
-      shape: shapeCfg({ silhouette: 'chunky', top: { depth: 0.24, nose: 0.6 }, bot: { depth: 0.18 }, w: { depth: 0.22 }, dorsal: { t0: 0.42, t1: 0.58, h: 0.3, shape: 'tri', sweep: 0.95 }, tail: { len: 0.3, half: 0.32, shape: 'trunc' }, eye: { t: 0.1, ang: 64, r: 0.02 }, swim: [0.6, 3] }),
+      shape: shapeCfg({ silhouette: 'chunky', top: { depth: 0.24, peak: 0.4, nose: 0.85, rise: 1.8 }, bot: { depth: 0.18, nose: 0.8 }, w: { depth: 0.22, nose: 0.8 }, dorsal: { t0: 0.4, t1: 0.56, h: 0.34, shape: 'tri', sweep: 0.95 }, tail: { len: 0.3, half: 0.32, shape: 'trunc' }, eye: { t: 0.08, ang: 64, r: 0.02 }, swim: [0.6, 3] }),
       skin: { top: 0x101418, mid: 0x1c2024, bot: 0x282c30, patch: [{ cu: 0.45, w: 0.32, h0: -0.9, h1: -0.1, color: 0xf0f2f4, k: 0.95 }, { cu: 0.16, w: 0.09, h0: 0.45, h1: 0.75, color: 0xf0f2f4, k: 0.9 }] },
       fins: { base: 0x1c2024, tip: 0x282c30, ray: 0x0c0e10, rim: 0xf0f2f4 }, eye: 0x1a1c1e },
     { id: 'arapaima', name: 'Arapaima', emoji: '🐟', value: 160000, income: 15000, bite: 120000, size: 3.0, color: 0x7a5a48, rarity: 'legendary',
@@ -308,16 +308,16 @@ canvas { display: block; touch-action: none; }
       skin: { top: 0xc8301a, mid: 0xe8702a, bot: 0xf0c878, stripes: [{ h: 0.3, w: 0.06, color: 0x5a1408 }], scaleK: 0.15, scaleCols: 22 },
       fins: { base: 0xe8702a, tip: 0xf0c878, ray: 0xa83010, rim: 0xf0d060 }, eye: 0xf0d060 },
     { id: 'kraken', name: 'Kraken', emoji: '🐙', value: 900000, income: 60000, bite: 480000, size: 3.6, color: 0x3c2860, rarity: 'mythic',
-      shape: shapeCfg({ silhouette: 'ball', top: { depth: 0.24, peak: 0.48 }, bot: { depth: 0.24, peak: 0.48 }, w: { depth: 0.26, peak: 0.5 }, dorsal: { t0: 0.5, t1: 0.7, h: 0.12, shape: 'round', sweep: 0.4 }, anal: { t0: 0.55, t1: 0.75, h: 0.12, shape: 'round', sweep: 0.4 }, pelvic: { t: 0.5, ang: 155, len: 0.25, out: 0.2, droop: 1, back: 0.7, chord: 0.07, fan: 0.15 }, pectoral: { t: 0.3, ang: 112, len: 0.3, out: 1, droop: 0.3, back: 0.8 }, tail: { len: 0.5, half: 0.34, shape: 'veil' }, eye: { t: 0.1, ang: 66, r: 0.035 }, swim: [0.55, 2.8] }),
+      shape: shapeCfg({ silhouette: 'ball', top: { depth: 0.24, peak: 0.48 }, bot: { depth: 0.24, peak: 0.48 }, w: { depth: 0.26, peak: 0.5 }, dorsal: { t0: 0.5, t1: 0.7, h: 0.12, shape: 'round', sweep: 0.4 }, anal: { t0: 0.55, t1: 0.75, h: 0.12, shape: 'round', sweep: 0.4 }, pelvic: { t: 0.5, ang: 155, len: 0.3, out: 0.2, droop: 1, back: 0.7, chord: 0.06, fan: 0.22 }, pectoral: { t: 0.3, ang: 112, len: 0.3, out: 1, droop: 0.3, back: 0.8 }, tail: { len: 0.5, half: 0.34, shape: 'veil' }, eye: { t: 0.1, ang: 66, r: 0.035 }, swim: [0.55, 2.8] }),
       skin: { top: 0x281a40, mid: 0x3c2860, bot: 0x584080, head: { color: 0x1a1030, k: 0.6, u0: 0.32 }, spots: { color: 0x40e8d8, k: 0.85, th0: 0.66, th1: 0.8, kU: 6, kR: 1.5, h0: -0.9, h1: 0.8 } },
       fins: { base: 0x3c2860, tip: 0x584080, ray: 0x1a1030, rim: 0x40e8d8 }, eye: 0x40e8d8 },
     { id: 'leviathan', name: 'Leviathan', emoji: '🐳', value: 1500000, income: 100000, bite: 800000, size: 5.0, color: 0x1a4a8a, rarity: 'mythic',
-      shape: shapeCfg({ silhouette: 'torpedo', top: { depth: 0.17 }, bot: { depth: 0.14 }, w: { depth: 0.15 }, dorsal: { t0: 0.4, t1: 0.55, h: 0.18, shape: 'tri', sweep: 0.9 }, tail: { len: 0.5, half: 0.3, shape: 'lunate' }, eye: { t: 0.08, ang: 70, r: 0.018 }, swim: [0.5, 2.6] }),
+      shape: shapeCfg({ silhouette: 'torpedo', top: { depth: 0.17, peak: 0.4, nose: 0.65 }, bot: { depth: 0.14 }, w: { depth: 0.15 }, dorsal: { t0: 0.32, t1: 0.72, h: 0.1, shape: 'long', sweep: 0.4 }, tail: { len: 0.5, half: 0.32, shape: 'lunate' }, eye: { t: 0.07, ang: 70, r: 0.016 }, swim: [0.5, 2.6] }),
       skin: { top: 0x0a2a5a, mid: 0x1a4a8a, bot: 0x4a86c8, stripes: [{ h: 0.25, w: 0.05, color: 0x60e0f0 }], scaleK: 0.08 },
       fins: { base: 0x1a4a8a, tip: 0x4a86c8, ray: 0x0a2a5a, rim: 0x60e0f0 }, eye: 0x60e0f0 },
     // godlike — the top of the ladder
     { id: 'megalodon', name: 'Megalodon', emoji: '🦈', value: 4000000, income: 250000, bite: 2000000, size: 5.0, color: 0x55636e, rarity: 'godlike',
-      shape: shapeCfg({ silhouette: 'chunky', top: { depth: 0.2, nose: 0.55 }, bot: { depth: 0.16 }, w: { depth: 0.18 }, dorsal: { t0: 0.36, t1: 0.5, h: 0.18, shape: 'tri', sweep: 0.9 }, dorsal2: { t0: 0.74, t1: 0.8, h: 0.05, shape: 'tri', sweep: 0.8 }, anal: { t0: 0.74, t1: 0.8, h: 0.05, shape: 'tri', sweep: 0.8 }, tail: { len: 0.45, half: 0.24, shape: 'lunate' }, eye: { t: 0.08, ang: 72, r: 0.018 }, swim: [0.5, 2.8] }),
+      shape: shapeCfg({ silhouette: 'chunky', top: { depth: 0.26, peak: 0.42, nose: 0.8, rise: 1.7 }, bot: { depth: 0.2, nose: 0.75 }, w: { depth: 0.24, nose: 0.8 }, dorsal: { t0: 0.36, t1: 0.48, h: 0.12, shape: 'tri', sweep: 0.9 }, dorsal2: { t0: 0.74, t1: 0.8, h: 0.05, shape: 'tri', sweep: 0.8 }, anal: { t0: 0.74, t1: 0.8, h: 0.05, shape: 'tri', sweep: 0.8 }, tail: { len: 0.45, half: 0.26, shape: 'lunate' }, eye: { t: 0.07, ang: 70, r: 0.016 }, swim: [0.5, 2.8] }),
       skin: { top: 0x2a3846, mid: 0x55636e, bot: 0xe8eef0, topFrom: 0.2, topTo: 0.72, scaleK: 0.05 },
       fins: { base: 0x55636e, tip: 0x8a989e, ray: 0x2a3846, edge: 0x1c242a }, eye: 0x101418 },
     { id: 'cyclops', name: "Poseidon's Cyclops", emoji: '👁️', value: 6000000, income: 400000, bite: 3500000, size: 4.2, color: 0x3a5a8a, rarity: 'godlike',
@@ -2269,7 +2269,7 @@ function createUI(state, kv) {
   const tankCount = $('#tankCount'), dexHead = $('#dexHead'), deathCount = $('#deathCount');
   const vipBtn = $('#vipBtn'), vipPanel = $('#vipPanel'), vipList = $('#vipList'), vipSub = $('#vipSub');
   const gameOver = $('#gameOver'), goSub = $('#goSub'), goStart = $('#goStart'), goRestart = $('#goRestart');
-  $('#gameVer').textContent = 'v8'; // version marker — if this is missing, the browser cached an old copy
+  $('#gameVer').textContent = 'v10'; // version marker — if this is missing, the browser cached an old copy
 
   // ---- Game over: every fish can die; an empty tank needs a way forward -----------------------
   let gameOverShown = false;
