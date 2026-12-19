@@ -208,14 +208,15 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     };
   })();
 
-  const scaleM = (base, n) => base * (1 + 0.22 * (n - 1)); // monster hp scale
-  const scaleD = (base, n) => base * (1 + 0.15 * (n - 1)); // monster dps scale
+  const scaleM = (base, n) => base * (1 + 0.24 * (n - 1) + 0.012 * (n - 1) * (n - 1)); // monster hp: quadratic
+  const scaleD = (base, n) => base * (1 + 0.12 * (n - 1)); // monster dps scale
+  const speedMult = (n) => Math.min(1.45, 1 + 0.03 * (n - 1)); // monsters get faster too
   const ptsAt = (pts, n) => Math.round(pts * (1 + 0.1 * (n - 1)));
 
   function makeWave(n) {
     const list = [];
     const mk = (type, delay) => list.push({ type, delay });
-    const count = Math.min(14, 4 + Math.ceil(n * 0.9));
+    const count = Math.min(16, 4 + Math.ceil(n * 1.1));
     if (n <= 6) {
       if (n === 1) { for (let i = 0; i < 3; i++) mk('hellhound', i * 0.95); }
       else if (n === 2) { for (let i = 0; i < 6; i++) mk('hellhound', i * 0.55); for (let i = 0; i < 2; i++) mk('harpy', 1 + i * 0.8); }
@@ -227,9 +228,12 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       // infinite waves: an endless mixed grind that keeps scaling
       const pool = ['hellhound', 'harpy', 'empousa', 'dracaena', 'fury', 'cyclops', 'minotaur'];
       for (let i = 0; i < count; i++) {
-        const type = pool[Math.floor(Math.random() * (n > 12 ? pool.length : 5))];
-        mk(type, i * (0.9 - Math.min(0.5, n * 0.015)));
+        const type = pool[Math.floor(Math.random() * (n > 8 ? pool.length : 5))];
+        mk(type, i * (0.9 - Math.min(0.55, n * 0.02)));
       }
+      // from wave 8 the Minotaur joins the endless grind (2 from wave 12)
+      const minotaurs = n >= 12 ? 2 : 1;
+      for (let i = 0; i < minotaurs; i++) mk('minotaur', 0.2 + i * 2.5);
     }
     return list;
   }
@@ -253,6 +257,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       x: 40 + lane * (W - 80), y: -40,
       hp: scaleM(TYPES[t.type].hp, wave), maxHp: scaleM(TYPES[t.type].hp, wave),
       dps: scaleD(TYPES[t.type].dps, wave), pts: ptsAt(TYPES[t.type].pts, wave),
+      speed: TYPES[t.type].speed * speedMult(wave),
       zig: Math.random() * 7, atkCd: 0,
     }));
   }
