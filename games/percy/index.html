@@ -356,13 +356,14 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       } else {
         m.y += sp * dt;
         m.x += Math.sin((m.y / 60) * (m.zig || 1)) * 20 * dt;
-        if (m.y >= BORDER) {
-          m.dead = true;
-          camp--;
-          hpEl.textContent = '♥'.repeat(Math.max(0, camp));
-          audio.hurt();
-          if (camp <= 0) endGame();
-        }
+      }
+      // any monster that reaches the border crosses it — every movement branch
+      if (!m.dead && m.y >= BORDER) {
+        m.dead = true;
+        camp--;
+        hpEl.textContent = '♥'.repeat(Math.max(0, camp));
+        audio.hurt();
+        if (camp <= 0) endGame();
       }
     }
     monsters = monsters.filter((m) => !m.dead);
