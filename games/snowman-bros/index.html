@@ -2783,8 +2783,10 @@ SB.Ninja = class extends SB.Enemy {
         this.vx = 0;
         this.vy = 0;
       }
-      this.x = SB.Utils.clamp(this.x, -10, SB.CONFIG.W + 10);
-      this.y = SB.Utils.clamp(this.y, -10, SB.CONFIG.H + 10);
+      // Stay over the ground: dashing past the level edge used to drop the ninja into the
+      // void, where it fell forever (no floor clamp below) and the stage could never clear.
+      this.x = SB.Utils.clamp(this.x, 0, SB.CONFIG.W - this.w);
+      this.y = SB.Utils.clamp(this.y, 0, SB.CONFIG.H - this.h);
     } else {
       this.noGravity = false;
       // Thaw — freeze decays over time if not fully frozen
@@ -2805,6 +2807,8 @@ SB.Ninja = class extends SB.Enemy {
           else if (this.vy < 0) { this.y = p.y + p.h; this.vy = 0; }
         }
       }
+      // Floor clamp: a ninja that ends up past the level edge must never free-fall forever.
+      if (this.y > SB.CONFIG.H) { this.y = SB.CONFIG.H - this.h; this.vy = 0; this.onGround = true; }
     }
   }
 
