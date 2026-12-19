@@ -775,10 +775,6 @@ SB.Sprites = {
       ctx.strokeStyle = '#aaccff';
       ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(x+w/2, y+10, 12, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-      // Cheek blush
-      ctx.fillStyle = 'rgba(255,150,150,0.5)';
-      ctx.beginPath(); ctx.arc(x+w/2-ex-7, y+12, 2.5, 0, Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.arc(x+w/2-ex+15, y+12, 2.5, 0, Math.PI*2); ctx.fill();
       // Hat — brighter
       ctx.fillStyle = '#111';
       ctx.strokeStyle = '#444';
@@ -6067,7 +6063,7 @@ SB.Scenes = {
     // Version marker — if this is missing, the browser is showing an old copy
     ctx.fillStyle = '#556'; ctx.font = '10px monospace';
     ctx.textAlign = 'right';
-    ctx.fillText('v9', SB.CONFIG.W - 12, SB.CONFIG.H - 8);
+    ctx.fillText('v10', SB.CONFIG.W - 12, SB.CONFIG.H - 8);
     ctx.textAlign = 'start';
   },
 
