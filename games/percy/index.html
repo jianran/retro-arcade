@@ -90,18 +90,18 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
 
   /* ================= roster & save ================= */
   const ROSTER = [
-    { id: 'percy',    name: 'Percy Jackson',    emoji: '🌊', rarity: 'common',    dps: 8,  hp: 40, range: 34, desc: 'Wide reach' },
-    { id: 'annabeth', name: 'Annabeth Chase',   emoji: '🗡️', rarity: 'common',    dps: 10, hp: 40, range: 22, desc: 'Fast precise strikes' },
-    { id: 'grover',   name: 'Grover Underwood', emoji: '🐐', rarity: 'common',    dps: 6,  hp: 46, range: 22, slow: true, desc: 'Aura slows monsters' },
-    { id: 'clarisse', name: 'Clarisse La Rue',  emoji: '⚔️', rarity: 'common',    dps: 13, hp: 58, range: 20, desc: 'Heavy hits, tanky' },
-    { id: 'thalia',   name: 'Thalia Grace',     emoji: '⚡', rarity: 'rare',      dps: 9,  hp: 40, range: 26, chain: 2, desc: 'Lightning chains' },
-    { id: 'leo',      name: 'Leo Valdez',       emoji: '🔥', rarity: 'rare',      dps: 11, hp: 42, range: 24, splash: 40, desc: 'Fire splash' },
-    { id: 'piper',    name: 'Piper McLean',     emoji: '🎤', rarity: 'rare',      dps: 7,  hp: 40, range: 24, pause: true, desc: 'Charmspeak freezes' },
-    { id: 'frank',    name: 'Frank Zhang',      emoji: '🐻', rarity: 'rare',      dps: 12, hp: 66, range: 20, desc: 'Shapeshifter tank' },
-    { id: 'nico',     name: 'Nico di Angelo',   emoji: '💀', rarity: 'epic',      dps: 12, hp: 44, range: 26, chain: 3, desc: 'Shadow chains' },
-    { id: 'hazel',    name: 'Hazel Levesque',   emoji: '💎', rarity: 'epic',      dps: 14, hp: 44, range: 26, splash: 55, desc: 'Gem barrage' },
-    { id: 'will',     name: 'Will Solace',      emoji: '☀️', rarity: 'epic',      dps: 8,  hp: 44, range: 24, heal: true, desc: 'Heals nearby campers' },
-    { id: 'jason',    name: 'Jason Grace',      emoji: '🌪️', rarity: 'legendary', dps: 18, hp: 60, range: 40, chain: 3, desc: 'Storm and lightning' },
+    { id: 'percy',    name: 'Percy Jackson',    emoji: '🌊', rarity: 'common',    dps: 8,  hp: 40, range: 34, spd: 68, atk: 0.5,  desc: 'Wide reach, water surge' },
+    { id: 'annabeth', name: 'Annabeth Chase',   emoji: '🗡️', rarity: 'common',    dps: 10, hp: 40, range: 22, spd: 70, atk: 0.35, desc: 'Very fast, quick strikes' },
+    { id: 'grover',   name: 'Grover Underwood', emoji: '🐐', rarity: 'common',    dps: 6,  hp: 46, range: 22, spd: 55, atk: 0.5,  slow: true, desc: 'Aura slows monsters' },
+    { id: 'clarisse', name: 'Clarisse La Rue',  emoji: '⚔️', rarity: 'common',    dps: 13, hp: 58, range: 20, spd: 48, atk: 0.8,  desc: 'Heavy slow hits, tanky' },
+    { id: 'thalia',   name: 'Thalia Grace',     emoji: '⚡', rarity: 'rare',      dps: 9,  hp: 40, range: 26, spd: 66, atk: 0.5,  chain: 2, desc: 'Lightning chains' },
+    { id: 'leo',      name: 'Leo Valdez',       emoji: '🔥', rarity: 'rare',      dps: 11, hp: 42, range: 24, spd: 58, atk: 0.55, splash: 40, desc: 'Fire splash' },
+    { id: 'piper',    name: 'Piper McLean',     emoji: '🎤', rarity: 'rare',      dps: 7,  hp: 40, range: 24, spd: 60, atk: 0.5,  pause: true, desc: 'Charmspeak freezes' },
+    { id: 'frank',    name: 'Frank Zhang',      emoji: '🐻', rarity: 'rare',      dps: 12, hp: 66, range: 20, spd: 46, atk: 0.7,  desc: 'Slow but mighty tank' },
+    { id: 'nico',     name: 'Nico di Angelo',   emoji: '💀', rarity: 'epic',      dps: 12, hp: 44, range: 26, spd: 64, atk: 0.45, chain: 3, desc: 'Shadow chains, shadow step' },
+    { id: 'hazel',    name: 'Hazel Levesque',   emoji: '💎', rarity: 'epic',      dps: 14, hp: 44, range: 26, spd: 56, atk: 0.55, splash: 55, desc: 'Gem barrage' },
+    { id: 'will',     name: 'Will Solace',      emoji: '☀️', rarity: 'epic',      dps: 8,  hp: 44, range: 24, spd: 60, atk: 0.5,  heal: true, desc: 'Heals nearby campers' },
+    { id: 'jason',    name: 'Jason Grace',      emoji: '🌪️', rarity: 'legendary', dps: 18, hp: 60, range: 40, spd: 72, atk: 0.4,  chain: 3, desc: 'Fast storm and lightning' },
   ];
   const PACK_COST = 100;
   const PACK_ODDS = { common: 55, rare: 30, epic: 12, legendary: 3 };
@@ -161,13 +161,13 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
 
   /* ================= auto-battle ================= */
   const TYPES = {
-    hellhound: { name: 'Hellhound', hp: 6,  dps: 2,  speed: 55, w: 40, h: 30, pts: 5,  color: '#8a2a1a' },
-    harpy:     { name: 'Harpy',     hp: 4,  dps: 3,  speed: 85, w: 36, h: 30, pts: 8,  color: '#b070c0' },
-    empousa:   { name: 'Empousa',   hp: 12, dps: 4,  speed: 45, w: 40, h: 38, pts: 15, color: '#d0508a' },
-    dracaena:  { name: 'Dracaena',  hp: 14, dps: 4,  speed: 42, w: 40, h: 40, pts: 18, color: '#3f9a4a' },
-    fury:      { name: 'Fury',      hp: 18, dps: 6,  speed: 60, w: 42, h: 38, pts: 25, color: '#5a2a6a' },
-    cyclops:   { name: 'Cyclops',   hp: 26, dps: 8,  speed: 32, w: 50, h: 48, pts: 30, color: '#c8953d' },
-    minotaur:  { name: 'Minotaur',  hp: 70, dps: 12, speed: 26, w: 60, h: 58, pts: 250, color: '#5e4422' },
+    hellhound: { name: 'Hellhound', hp: 6,  dps: 2,  speed: 55, dodge: 0.5,  w: 40, h: 30, pts: 5,  color: '#8a2a1a' },
+    harpy:     { name: 'Harpy',     hp: 4,  dps: 3,  speed: 85, dodge: 1.0, w: 36, h: 30, pts: 8,  color: '#b070c0' },
+    empousa:   { name: 'Empousa',   hp: 12, dps: 4,  speed: 45, dodge: 0.45, w: 40, h: 38, pts: 15, color: '#d0508a' },
+    dracaena:  { name: 'Dracaena',  hp: 14, dps: 4,  speed: 42, dodge: 0.45, w: 40, h: 40, pts: 18, color: '#3f9a4a' },
+    fury:      { name: 'Fury',      hp: 18, dps: 6,  speed: 60, dodge: 0.85, w: 42, h: 38, pts: 25, color: '#5a2a6a' },
+    cyclops:   { name: 'Cyclops',   hp: 26, dps: 8,  speed: 32, dodge: 0,   w: 50, h: 48, pts: 30, color: '#c8953d' },
+    minotaur:  { name: 'Minotaur',  hp: 70, dps: 12, speed: 26, dodge: 0,   w: 60, h: 58, pts: 250, color: '#5e4422' },
   };
   const WAVE_NAMES = {
     1: 'WAVE 1 — HELLHOUNDS AT THE BORDER',
@@ -217,7 +217,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     const mk = (type, delay) => list.push({ type, delay });
     const count = Math.min(14, 4 + Math.ceil(n * 0.9));
     if (n <= 6) {
-      if (n === 1) { for (let i = 0; i < 4; i++) mk('hellhound', i * 0.9); }
+      if (n === 1) { for (let i = 0; i < 3; i++) mk('hellhound', i * 0.95); }
       else if (n === 2) { for (let i = 0; i < 6; i++) mk('hellhound', i * 0.55); for (let i = 0; i < 2; i++) mk('harpy', 1 + i * 0.8); }
       else if (n === 3) { for (let i = 0; i < 4; i++) mk('harpy', i * 0.5); for (let i = 0; i < 3; i++) mk('empousa', 0.5 + i * 1.1); }
       else if (n === 4) { for (let i = 0; i < 4; i++) mk('dracaena', i * 0.8); for (let i = 0; i < 3; i++) mk('empousa', 0.8 + i * 1.1); }
@@ -335,9 +335,16 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       }
       if (target) {
         if (best > 24) {
-          // close in (can move up or down)
-          m.y += Math.sign(target.y - m.y) * sp * dt;
-          m.x += Math.sign(target.x - m.x) * Math.min(sp, Math.abs(target.x - m.x)) * dt;
+          if (m.dodge > 0 && best < 95) {
+            // try to slip past: weave sideways away from the camper, keep descending
+            m.x += Math.sign(m.x - target.x) * sp * 0.9 * m.dodge * dt;
+            m.y += sp * 0.35 * dt;
+            m.x = Math.max(20, Math.min(W - 20, m.x));
+          } else {
+            // close in (can move up or down)
+            m.y += Math.sign(target.y - m.y) * sp * dt;
+            m.x += Math.sign(target.x - m.x) * Math.min(sp, Math.abs(target.x - m.x)) * dt;
+          }
         } else {
           // stand and fight
           target.hp -= m.dps * dt;
@@ -373,12 +380,12 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       }
       if (target) {
         if (best > u.range) {
-          // chase the monster (up or down), stay between the camp line and the border
-          u.y += Math.sign(target.y - u.y) * 60 * dt;
-          u.x += Math.sign(target.x - u.x) * Math.min(60, Math.abs(target.x - u.x)) * dt;
+          // chase the monster (up or down) at this camper's own speed
+          u.y += Math.sign(target.y - u.y) * u.spd * dt;
+          u.x += Math.sign(target.x - u.x) * Math.min(u.spd, Math.abs(target.x - u.x)) * dt;
           u.y = Math.max(CAMP_LINE, Math.min(BORDER - 20, u.y));
         } else if (u.atkCd <= 0) {
-          u.atkCd = 0.5;
+          u.atkCd = u.atk;
           damageMonster(target, u.dps * 0.5, 'rgba(140,220,255,1)');
           if (u.chain) {
             let extra = u.chain;
