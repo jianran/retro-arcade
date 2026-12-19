@@ -4857,9 +4857,10 @@ SB.Scenes = {
     // Other
     d.snowballs = [];
     d.giantSnowballs = [];
-    d.potions = [];
-    d.moneyCards = [];
-    d.hearts = [];
+    // Cosmetic effects carry across the level transition instead of vanishing mid-air
+    if (!d.potions) d.potions = [];
+    if (!d.moneyCards) d.moneyCards = [];
+    if (!d.hearts) d.hearts = [];
     d.pumpkinGhost = null;
     d.ultraStar = null;
     d.trainedMonster = null;
@@ -4875,8 +4876,8 @@ SB.Scenes = {
     d.trainResult = null; // 'success' | 'fail' | null
     d.trainResultTimer = 0;
     // Screen effects
-    d.screenShake = 0;
-    d.violetFlash = 0;
+    if (d.screenShake === undefined) d.screenShake = 0;
+    if (d.violetFlash === undefined) d.violetFlash = 0;
 
     // Lava (Floor 200)
     d.hasLava = lvl.hasLava || false;
@@ -6063,7 +6064,7 @@ SB.Scenes = {
     // Version marker — if this is missing, the browser is showing an old copy
     ctx.fillStyle = '#556'; ctx.font = '10px monospace';
     ctx.textAlign = 'right';
-    ctx.fillText('v10', SB.CONFIG.W - 12, SB.CONFIG.H - 8);
+    ctx.fillText('v11', SB.CONFIG.W - 12, SB.CONFIG.H - 8);
     ctx.textAlign = 'start';
   },
 
