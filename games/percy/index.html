@@ -337,8 +337,9 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
         if (best > 24) {
           if (m.dodge > 0 && best < 95) {
             // try to slip past: weave sideways away from the camper, keep descending
-            m.x += Math.sign(m.x - target.x) * sp * 0.9 * m.dodge * dt;
-            m.y += sp * 0.35 * dt;
+            const weave = Math.min(sp * 0.9 * m.dodge, 42); // catchable by every camper
+            m.x += Math.sign(m.x - target.x) * weave * dt;
+            m.y += sp * 0.5 * dt;
             m.x = Math.max(20, Math.min(W - 20, m.x));
           } else {
             // close in (can move up or down)
@@ -373,9 +374,15 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       let target = focusMonster && !focusMonster.dead ? focusMonster : null;
       let best = target ? Math.hypot(target.x - u.x, target.y - u.y) : 9999;
       if (!target) {
-        for (const m of monsters) {
-          const d = Math.hypot(m.x - u.x, m.y - u.y);
-          if (d < best) { best = d; target = m; }
+        // threat priority: the lowest monster (closest to the border) is the team's target
+        let danger = null;
+        for (const m of monsters) if (m.y > 300 && (!danger || m.y > danger.y)) danger = m;
+        if (danger) { target = danger; best = Math.hypot(danger.x - u.x, danger.y - u.y); }
+        else {
+          for (const m of monsters) {
+            const d = Math.hypot(m.x - u.x, m.y - u.y);
+            if (d < best) { best = d; target = m; }
+          }
         }
       }
       if (target) {
