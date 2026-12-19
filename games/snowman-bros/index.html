@@ -2686,7 +2686,7 @@ SB.Enemy = class {
     SB.spawnParticles(this.x+this.w/2, this.y+this.h/2, 5, '#ccddff', 40, 0.3, 2);
   }
 
-  isFrozen() { return this.freezeLevel >= SB.CONFIG.MAX_FREEZE; }
+  isFrozen() { return this.freezeLevel >= (this.freezeNeeded || SB.CONFIG.MAX_FREEZE); }
 
   update(dt, platforms, player) {
     // Override in subclasses
@@ -4577,6 +4577,17 @@ const KB_SPEECH = [
 ];
 
 // ============================================================
+// DIFFICULTY — enemy count/speed, freeze resistance, time limit
+// ============================================================
+SB.DIFFICULTY = {
+  'easy':             { mult: 0.7, speed: 0.85, freeze: 0.8, time: 1.3, label: 'EASY' },
+  'medium':           { mult: 1.0, speed: 1.0,  freeze: 1.0, time: 1.0, label: 'MEDIUM' },
+  'hard':             { mult: 1.3, speed: 1.15, freeze: 1.3, time: 0.9, label: 'HARD' },
+  'expert':           { mult: 1.6, speed: 1.3,  freeze: 1.6, time: 0.8, label: 'EXPERT' },
+  'im-snow-possible': { mult: 2.0, speed: 1.5,  freeze: 2.0, time: 0.6, label: "I'M-SNOW-POSSIBLE" },
+};
+
+// ============================================================
 // SCENE MANAGER
 // ============================================================
 SB.Scenes = {
@@ -4585,6 +4596,7 @@ SB.Scenes = {
   _transitionTimer: 0,
   _transitionTarget: null,
   _pendingMode: '1P', // default to 1P
+  _pendingDiff: 'medium', // default difficulty
 
   switchTo(name, keepData) {
     // keepData preserves score/floorNum/lives across the level transition (stage clear),
@@ -4603,6 +4615,7 @@ SB.Scenes = {
     if (!d.floorNum) d.floorNum = 1;
     const lvl = SB.getLevelData(d.floorNum);
     if (!lvl) { this.switchTo('Victory'); return; }
+    d.diff = SB.DIFFICULTY[this._pendingDiff] || SB.DIFFICULTY.medium;
 
     // Platforms
     d.platforms = lvl.platforms.map(p => ({...p}));
@@ -4631,6 +4644,26 @@ SB.Scenes = {
         e.patrolRight = Math.min(SB.CONFIG.W, ed.x + 80);
         d.enemies.push(e);
       }
+    }
+    // Difficulty scaling: enemy speed, freeze resistance, and count (more on hard, fewer on easy)
+    for (const e of d.enemies) {
+      e.patrolSpeed *= d.diff.speed;
+      e.freezeNeeded = SB.CONFIG.MAX_FREEZE * d.diff.freeze;
+    }
+    const want = Math.max(0, Math.round(d.enemies.length * d.diff.mult));
+    if (want > d.enemies.length && d.enemies.length > 0) {
+      const extra = want - d.enemies.length;
+      for (let i = 0; i < extra && d.enemies.length < 12; i++) {
+        const src = d.enemies[i]; // i < extra <= original enemy count
+        const e = new src.constructor(src.x + 40 + Math.random() * 50, src.y - 20);
+        e.patrolLeft = Math.max(0, e.x - 80);
+        e.patrolRight = Math.min(SB.CONFIG.W, e.x + 80);
+        e.patrolSpeed *= d.diff.speed;
+        e.freezeNeeded = SB.CONFIG.MAX_FREEZE * d.diff.freeze;
+        d.enemies.push(e);
+      }
+    } else if (want < d.enemies.length) {
+      d.enemies.length = Math.max(1, want);
     }
 
     // Boss
@@ -4707,7 +4740,7 @@ SB.Scenes = {
     d.pumpkinGhost = null;
     d.ultraStar = null;
     d.trainedMonster = null;
-    d.timer = lvl.timeLimit;
+    d.timer = Math.round(lvl.timeLimit * d.diff.time);
     d.score = d.score || 0;
     d.allClearBonus = 0;
     d.name = lvl.name;
@@ -4785,6 +4818,13 @@ SB.Scenes = {
         if (SB.Input.pressed('Digit1') || SB.Input.pressed('Numpad1')) { this._pendingMode = '1P'; SB.Audio.sfxJump(); }
         if (SB.Input.pressed('Digit2') || SB.Input.pressed('Numpad2')) { this._pendingMode = '2P'; SB.Audio.sfxJump(); }
         if (SB.Input.pressed('Tab')) { this._pendingMode = this._pendingMode === '1P' ? '2P' : '1P'; SB.Audio.sfxJump(); }
+        // Difficulty select (3-7)
+        if (!this._codeEntry) {
+          const diffs = Object.keys(SB.DIFFICULTY);
+          for (let i = 0; i < diffs.length; i++) {
+            if (SB.Input.pressed('Digit' + (i + 3))) { this._pendingDiff = diffs[i]; SB.Audio.sfxJump(); }
+          }
+        }
         // Code entry
         if (SB.Input.pressed('KeyC')) { this._codeEntry = this._codeEntry ? null : ''; this._codeResult = null; }
         if (SB.Input.pressed('Escape')) { this._codeEntry = null; this._codeResult = null; }
@@ -5806,6 +5846,14 @@ SB.Scenes = {
     ctx.fillText('[1] 1P SOLO', SB.CONFIG.W/2 - 80, 380);
     ctx.fillStyle = mode === '2P' ? '#ffcc00' : '#666';
     ctx.fillText('[2] 2P CO-OP', SB.CONFIG.W/2 + 80, 380);
+    // Difficulty select
+    const diffKeys = Object.keys(SB.DIFFICULTY);
+    const curDiff = this._pendingDiff || 'medium';
+    ctx.font = 'bold 11px monospace';
+    diffKeys.forEach((k, i) => {
+      ctx.fillStyle = k === curDiff ? '#4dd0ff' : '#555';
+      ctx.fillText('[' + (i + 3) + '] ' + SB.DIFFICULTY[k].label, [78, 232, 386, 540, 716][i], 530);
+    });
     // Controls
     ctx.fillStyle = '#888';
     ctx.font = '12px monospace';
@@ -5857,7 +5905,7 @@ SB.Scenes = {
     // Version marker — if this is missing, the browser is showing an old copy
     ctx.fillStyle = '#556'; ctx.font = '10px monospace';
     ctx.textAlign = 'right';
-    ctx.fillText('v5', SB.CONFIG.W - 12, SB.CONFIG.H - 8);
+    ctx.fillText('v6', SB.CONFIG.W - 12, SB.CONFIG.H - 8);
     ctx.textAlign = 'start';
   },
 
