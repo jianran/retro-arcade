@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quidditch Snitch Rush</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: radial-gradient(ellipse at 50% 20%, #1a1038 0%, #0a0618 70%); color: #f4ecff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex;
+  align-items: center; justify-content: center; overflow: hidden; -webkit-user-select: none; user-select: none; }
+#app { text-align: center; width: 100%; max-width: 760px; padding: 0 16px; }
+h1 { font-size: 40px; letter-spacing: 1px; color: #ffd65a; text-shadow: 0 0 20px rgba(255, 214, 90, 0.7); margin-bottom: 4px; }
+#sub { font-size: 14px; color: #c8b8f0; margin-bottom: 12px; }
+#hud { display: flex; justify-content: center; gap: 24px; font-size: 15px; font-weight: 700; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+#hud .t { color: #a890e0; }
+canvas { display: block; margin: 0 auto; border-radius: 16px; cursor: crosshair;
+  border: 2px solid rgba(255, 214, 90, 0.35); background: radial-gradient(ellipse at 50% 30%, #241a4a 0%, #120c28 75%); }
+#btn { display: none; margin-top: 14px; }
+#btn a { display: inline-block; padding: 14px 26px; border-radius: 26px; font-size: 17px; font-weight: 800; text-decoration: none;
+  color: #1a1204; background: linear-gradient(#ffe07a, #f0a830); box-shadow: 0 0 22px rgba(255, 214, 90, 0.55); }
+#btn a:hover { filter: brightness(1.08); }
+#restart { margin-top: 10px; }
+button { padding: 10px 20px; border: 1px solid rgba(255, 214, 90, 0.5); border-radius: 20px; background: rgba(40, 26, 80, 0.8);
+  color: #f4ecff; font-size: 14px; font-weight: 700; cursor: pointer; }
+button:hover { background: rgba(60, 40, 110, 0.9); }
+#rank { font-size: 18px; font-weight: 800; color: #ffd65a; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>QUIDDITCH SNITCH RUSH</h1>
+  <div id="sub">A Hogwarts Game Room warm-up — catch the Golden Snitch!</div>
+  <div id="hud">
+    <span class="t">Score</span><span id="score">0</span>
+    <span class="t">Time</span><span id="timer">30.0</span>
+    <span class="t">Best</span><span id="best">0</span>
+  </div>
+  <canvas id="cv" width="720" height="480"></canvas>
+  <div id="btn"><a id="hogLink" href="https://jianran.github.io/hogwarts-game-room/" target="_blank" rel="noopener">
+    🏰 Enter the Full Hogwarts Game Room
+  </a></div>
+  <div id="rank"></div>
+  <div id="restart"><button id="goBtn">Catch the snitch!</button></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const cv = document.getElementById('cv'), g = cv.getContext('2d');
+  const scoreEl = document.getElementById('score'), timerEl = document.getElementById('timer'),
+        bestEl = document.getElementById('best'), btn = document.getElementById('btn'),
+        rankEl = document.getElementById('rank'), goBtn = document.getElementById('goBtn');
+  const W = cv.width, H = cv.height, DURATION = 30;
+
+  let running = false, time = 0, score = 0, combo = 0, comboWindow = 0;
+  let snitch = null, trails = [], stars = [];
+
+  const best = () => Number(localStorage.getItem('snitch-best') || 0);
+  const saveBest = (v) => { try { localStorage.setItem('snitch-best', String(v)); } catch (e) {} };
+  bestEl.textContent = best();
+
+  function respawn() {
+    const r = Math.random();
+    snitch = {
+      x: W * (0.15 + Math.random() * 0.7), y: H * (0.2 + Math.random() * 0.6),
+      vx: (Math.random() < 0.5 ? -1 : 1) * (240 + Math.random() * 160),
+      vy: (Math.random() < 0.5 ? -1 : 1) * (180 + Math.random() * 120),
+      phase: 0, r: 15 + (r < 0.25 ? 0 : r < 0.75 ? 4 : -4),
+    };
+  }
+
+  function tick(dt) {
+    time += dt;
+    if (time >= DURATION) { endGame(); return; }
+    // darting snitch
+    snitch.phase += dt;
+    if (Math.random() < dt * 1.6) {
+      snitch.vx = (Math.random() < 0.5 ? -1 : 1) * (240 + Math.random() * 220);
+      snitch.vy = (Math.random() < 0.5 ? -1 : 1) * (180 + Math.random() * 160);
+    }
+    snitch.x += snitch.vx * dt;
+    snitch.y += snitch.vy * dt;
+    if (snitch.x < 20) { snitch.x = 20; snitch.vx = Math.abs(snitch.vx); }
+    if (snitch.x > W - 20) { snitch.x = W - 20; snitch.vx = -Math.abs(snitch.vx); }
+    if (snitch.y < 20) { snitch.y = 20; snitch.vy = Math.abs(snitch.vy); }
+    if (snitch.y > H - 20) { snitch.y = H - 20; snitch.vy = -Math.abs(snitch.vy); }
+    // sparkle trail
+    trails.push({ x: snitch.x, y: snitch.y, life: 0.45, maxLife: 0.45 });
+    for (const t of trails) t.life -= dt;
+    trails = trails.filter((t) => t.life > 0);
+    // combo window
+    if (combo > 0) { comboWindow -= dt; if (comboWindow <= 0) combo = 0; }
+    timerEl.textContent = (DURATION - time).toFixed(1);
+  }
+
+  function draw() {
+    if (!snitch) return;
+    g.clearRect(0, 0, W, H);
+    // stars
+    for (const s of stars) {
+      g.fillStyle = 'rgba(220,210,255,' + s.a + ')';
+      g.beginPath(); g.arc(s.x, s.y, s.r, 0, 7); g.fill();
+    }
+    // trail
+    for (const t of trails) {
+      const a = t.life / t.maxLife;
+      g.fillStyle = 'rgba(255, 214, 90, ' + (a * 0.7) + ')';
+      g.beginPath(); g.arc(t.x, t.y, 2.5 + a * 6, 0, 7); g.fill();
+    }
+    // wings
+    const wing = Math.sin(snitch.phase * 26) * 9;
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    for (const s of [-1, 1]) {
+      g.beginPath();
+      g.ellipse(snitch.x + s * 10, snitch.y - 4, Math.max(1.5, 7 + wing * s), 12, s * 0.5, 0, 7);
+      g.fill();
+    }
+    // golden body
+    const grad = g.createRadialGradient(snitch.x - 4, snitch.y - 4, 2, snitch.x, snitch.y, 16);
+    grad.addColorStop(0, '#fff2b8');
+    grad.addColorStop(0.55, '#ffd65a');
+    grad.addColorStop(1, '#c8921e');
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(snitch.x, snitch.y, 11, 0, 7); g.fill();
+    g.strokeStyle = '#8a6a12'; g.lineWidth = 1.5; g.stroke();
+    // glint
+    g.fillStyle = 'rgba(255,255,255,0.9)';
+    g.beginPath(); g.arc(snitch.x - 3, snitch.y - 4, 2.5, 0, 7); g.fill();
+  }
+
+  function endGame() {
+    running = false;
+    btn.style.display = 'block';
+    goBtn.textContent = 'Play again';
+    const prev = best();
+    if (score > prev) saveBest(score);
+    bestEl.textContent = Math.max(prev, score);
+    rankEl.textContent = score >= 60 ? '🏆 LEGENDARY SEEKER!' : score >= 40 ? '🥇 Seeker' : score >= 20 ? '🧹 Broom Rider' : '🐌 Muggle — keep training!';
+    draw();
+  }
+
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (!running) return;
+    let dt = (now - last) / 1000;
+    last = now;
+    if (dt > 0.05) dt = 0.05;
+    tick(dt);
+    draw();
+  }
+  let last = 0;
+
+  cv.addEventListener('pointerdown', (e) => {
+    const rect = cv.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (W / rect.width);
+    const y = (e.clientY - rect.top) * (H / rect.height);
+    if (!running) return;
+    const d = Math.hypot(x - snitch.x, y - snitch.y);
+    if (d < 30) {
+      combo += 1;
+      comboWindow = 1.2;
+      score += 1 + (combo > 1 ? combo - 1 : 0); // combo bonus
+      scoreEl.textContent = score;
+      for (let i = 0; i < 14; i++) {
+        trails.push({ x: snitch.x, y: snitch.y, life: 0.5, maxLife: 0.5 });
+      }
+      respawn();
+    }
+  });
+
+  goBtn.addEventListener('click', () => {
+    score = 0; combo = 0; time = 0; trails = [];
+    scoreEl.textContent = '0';
+    timerEl.textContent = DURATION.toFixed(1);
+    btn.style.display = 'none';
+    rankEl.textContent = '';
+    goBtn.textContent = 'Catch the snitch!';
+    if (!stars.length) {
+      for (let i = 0; i < 80; i++) {
+        stars.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.4 + 0.4, a: Math.random() * 0.5 + 0.2 });
+      }
+    }
+    respawn();
+    running = true;
+    last = performance.now();
+  });
+
+  // stars always visible behind the play area
+  for (let i = 0; i < 80; i++) {
+    stars.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.4 + 0.4, a: Math.random() * 0.5 + 0.2 });
+  }
+  draw();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

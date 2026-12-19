@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Connect-4</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: radial-gradient(ellipse at 50% 30%, #101a3a 0%, #070b1c 70%); color: #eaf6ff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex;
+  align-items: center; justify-content: center; overflow: hidden; -webkit-user-select: none; user-select: none; }
+#app { text-align: center; }
+h1 { font-size: 38px; letter-spacing: 2px; text-shadow: 0 0 18px rgba(80, 200, 255, 0.8); margin-bottom: 4px; }
+#sub { font-size: 14px; color: #8fb8e8; margin-bottom: 16px; }
+#board { display: inline-grid; gap: 8px; padding: 12px; border-radius: 16px;
+  background: rgba(15, 25, 55, 0.9); border: 2px solid rgba(80, 200, 255, 0.3); margin-bottom: 14px; }
+.col { display: grid; gap: 8px; cursor: pointer; }
+.cell { width: 66px; height: 66px; border-radius: 50%; background: #0a1024;
+  box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.7); position: relative; overflow: hidden; }
+.col:hover .cell { box-shadow: inset 0 4px 10px rgba(0,0,0,0.7), 0 0 12px rgba(80,200,255,0.4); }
+.disc { position: absolute; inset: 0; border-radius: 50%; animation: drop 0.22s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.disc.x { background: radial-gradient(circle at 35% 30%, #9ff1ff, #4fd8ff 55%, #1d8fc0); box-shadow: 0 0 14px rgba(79, 216, 255, 0.8); }
+.disc.o { background: radial-gradient(circle at 35% 30%, #ffb1cf, #ff5fa2 55%, #c2286e); box-shadow: 0 0 14px rgba(255, 95, 162, 0.8); }
+@keyframes drop { from { transform: translateY(-340px); } to { transform: translateY(0); } }
+.cell.win .disc { animation: pulse 0.7s ease-in-out infinite alternate; }
+@keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.6); } }
+#status { font-size: 19px; font-weight: 700; min-height: 28px; margin-bottom: 10px; }
+#score { font-size: 14px; color: #8fb8e8; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+.btn { padding: 11px 22px; border: 1px solid rgba(80, 200, 255, 0.4); border-radius: 22px; background: rgba(20, 34, 70, 0.8);
+  color: #eaf6ff; font-size: 15px; font-weight: 700; cursor: pointer; margin: 4px; transition: background 0.12s, transform 0.1s; }
+.btn:hover { background: rgba(30, 50, 100, 0.95); }
+.btn:active { transform: scale(0.96); }
+.btn.primary { border-color: #ffd65a; color: #ffd65a; background: rgba(255, 214, 90, 0.12); }
+.menu-title { font-size: 16px; color: #8fb8e8; margin-bottom: 10px; }
+.menu-btn { display: block; width: 280px; margin: 8px auto; padding: 13px; font-size: 16px; }
+#game { display: none; }
+.vs-label { font-size: 13px; color: #8fb8e8; margin-bottom: 8px; }
+@media (max-width: 560px) {
+  .cell { width: 42px; height: 42px; }
+  #board { gap: 5px; padding: 8px; }
+  h1 { font-size: 26px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>NEON CONNECT-4</h1>
+  <div id="sub">Drop discs — four in a row wins</div>
+
+  <div id="menu">
+    <div class="menu-title">Choose a mode</div>
+    <button class="btn menu-btn" data-mode="2p">👥 2P Hotseat</button>
+    <button class="btn menu-btn" data-mode="easy">🤖 VS CPU — Easy</button>
+    <button class="btn menu-btn" data-mode="hard">🤖 VS CPU — Hard</button>
+  </div>
+
+  <div id="game">
+    <div class="vs-label" id="vsLabel"></div>
+    <div id="board"></div>
+    <div id="status"></div>
+    <div id="score"></div>
+    <button class="btn primary" id="newRound">New round</button>
+    <button class="btn" id="toMenu">Menu</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const COLS = 7, ROWS = 6, WIN = 4;
+  const EMPTY = 0, X = 1, O = 2;
+  const mark = (v) => (v === X ? 'X' : v === O ? 'O' : '');
+
+  const $ = (s) => document.querySelector(s);
+  const menu = $('#menu'), game = $('#game'), boardEl = $('#board'), statusEl = $('#status'),
+        scoreEl = $('#score'), vsLabel = $('#vsLabel');
+
+  let mode = '2p', grid, turn, over, first, score, cpuThinking;
+
+  const at = (r, c) => grid[c][r];
+  const canDrop = (c) => grid[c].length < ROWS;
+
+  function buildBoard() {
+    boardEl.style.gridTemplateColumns = 'repeat(' + COLS + ', auto)';
+    boardEl.innerHTML = '';
+    for (let c = 0; c < COLS; c++) {
+      const col = document.createElement('div');
+      col.className = 'col';
+      col.dataset.c = c;
+      boardEl.appendChild(col);
+      for (let r = ROWS - 1; r >= 0; r--) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.r = r;
+        col.appendChild(cell);
+      }
+    }
+  }
+
+  function getWinner() {
+    const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+    for (let c = 0; c < COLS; c++) {
+      for (let r = 0; r < ROWS; r++) {
+        const v = at(r, c);
+        if (!v) continue;
+        for (const [dc, dr] of dirs) {
+          const cells = [];
+          for (let k = 0; k < WIN; k++) {
+            const cc = c + dc * k, rr = r + dr * k;
+            if (cc < 0 || cc >= COLS || rr < 0 || rr >= ROWS || at(rr, cc) !== v) break;
+            cells.push([cc, rr]);
+          }
+          if (cells.length === WIN) return { who: v, cells };
+        }
+      }
+    }
+    return null;
+  }
+
+  function paint() {
+    for (let c = 0; c < COLS; c++) {
+      const col = boardEl.children[c];
+      for (let r = 0; r < ROWS; r++) {
+        const cell = col.children[ROWS - 1 - r];
+        const v = at(r, c);
+        cell.className = 'cell';
+        cell.innerHTML = ''; // clear any previous disc before repainting
+        if (v) {
+          const d = document.createElement('div');
+          d.className = 'disc ' + (v === X ? 'x' : 'o');
+          cell.appendChild(d);
+        }
+      }
+    }
+    if (over && over.cells) {
+      for (const [c, r] of over.cells) {
+        boardEl.children[c].children[ROWS - 1 - r].classList.add('win');
+      }
+    }
+  }
+
+  function paintStatus() {
+    if (over) {
+      if (over.who) {
+        const nm = mode === '2p' ? 'Player ' + mark(over.who) : (over.who === X ? 'You' : 'CPU');
+        statusEl.textContent = '🏆 ' + nm + ' wins!';
+      } else {
+        statusEl.textContent = "🤝 It's a draw!";
+      }
+    } else {
+      statusEl.textContent = mode === '2p'
+        ? 'Player ' + mark(turn) + "'s turn — click a column"
+        : (turn === X ? 'Your turn — click a column' : 'CPU is thinking…');
+    }
+  }
+
+  function paintScore() {
+    scoreEl.textContent = mode === '2p'
+      ? 'Score — 🔴 X: ' + score.x + '   🔵 O: ' + score.o + '   Draws: ' + score.d
+      : 'Score — You: ' + score.x + '   CPU: ' + score.o + '   Draws: ' + score.d;
+  }
+
+  function setOver(res) {
+    over = res;
+    paint();
+    paintStatus();
+    if (over.who === X) score.x++;
+    else if (over.who === O) score.o++;
+    else score.d++;
+    paintScore();
+  }
+
+  /* ---------- AI ---------- */
+  function evaluate() {
+    // window heuristic: score every 4-line window by disc counts
+    let s = 0;
+    const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+    for (let c = 0; c < COLS; c++) {
+      for (let r = 0; r < ROWS; r++) {
+        if (!at(r, c)) continue;
+        for (const [dc, dr] of dirs) {
+          let o = 0, x = 0, open = true;
+          for (let k = 0; k < WIN; k++) {
+            const cc = c + dc * k, rr = r + dr * k;
+            if (cc < 0 || cc >= COLS || rr < 0 || rr >= ROWS) { open = false; break; }
+            const v = at(rr, cc);
+            if (v === O) o++;
+            else if (v === X) x++;
+            if (o && x) { open = false; break; }
+          }
+          if (!open) continue;
+          const n = o + x;
+          if (!n) continue;
+          const val = n === 1 ? 1 : n === 2 ? 10 : 100;
+          s += (o ? val : -val) + (n === WIN ? 0 : 0);
+        }
+      }
+    }
+    return s;
+  }
+
+  function minimax(depth, alpha, beta, maximizing) {
+    const w = getWinner();
+    if (w) return w.who === O ? 100000 - depth : -100000 + depth;
+    if (depth === 0 || grid.every((col) => col.length === ROWS)) return evaluate();
+    const order = [3, 2, 4, 1, 5, 0, 6];
+    if (maximizing) {
+      let best = -Infinity;
+      for (const c of order) {
+        if (!canDrop(c)) continue;
+        grid[c].push(O);
+        best = Math.max(best, minimax(depth - 1, alpha, beta, false));
+        grid[c].pop();
+        alpha = Math.max(alpha, best);
+        if (beta <= alpha) break;
+      }
+      return best;
+    } else {
+      let best = Infinity;
+      for (const c of order) {
+        if (!canDrop(c)) continue;
+        grid[c].push(X);
+        best = Math.min(best, minimax(depth - 1, alpha, beta, true));
+        grid[c].pop();
+        beta = Math.min(beta, best);
+        if (beta <= alpha) break;
+      }
+      return best;
+    }
+  }
+
+  function cpuMove() {
+    let pick;
+    if (mode === 'hard') {
+      if (grid.every((col) => !col.length)) { pick = 3; } // center opening
+      else {
+        let best = -Infinity;
+        for (const c of [3, 2, 4, 1, 5, 0, 6]) {
+          if (!canDrop(c)) continue;
+          grid[c].push(O);
+          const s = minimax(7, -Infinity, Infinity, false);
+          grid[c].pop();
+          if (s > best) { best = s; pick = c; }
+        }
+      }
+    } else {
+      // Easy: win/block when obvious, otherwise mostly random
+      for (const who of [O, X]) {
+        for (let c = 0; c < COLS; c++) {
+          if (!canDrop(c)) continue;
+          grid[c].push(who);
+          const w = getWinner();
+          grid[c].pop();
+          if (w && w.who === who) { pick = c; break; }
+        }
+        if (pick !== undefined) break;
+      }
+      if (pick === undefined || Math.random() < 0.4) {
+        const open = [0, 1, 2, 3, 4, 5, 6].filter(canDrop);
+        pick = open[Math.floor(Math.random() * open.length)];
+      }
+    }
+    grid[pick].push(O);
+    paint();
+    const w = getWinner();
+    if (w) setOver(w);
+    else if (grid.every((col) => col.length === ROWS)) setOver({ who: 0, cells: null });
+    else { turn = X; paintStatus(); }
+    cpuThinking = false;
+  }
+
+  /* ---------- game flow ---------- */
+  function play(c) {
+    if (over || !canDrop(c) || cpuThinking) return;
+    grid[c].push(turn);
+    paint();
+    const w = getWinner();
+    if (w) { setOver(w); return; }
+    if (grid.every((col) => col.length === ROWS)) { setOver({ who: 0, cells: null }); return; }
+    if (mode !== '2p' && turn === X) {
+      turn = O;
+      cpuThinking = true;
+      paintStatus();
+      setTimeout(cpuMove, 350 + Math.random() * 300);
+    } else {
+      turn = turn === X ? O : X;
+      paintStatus();
+    }
+  }
+
+  function newRound() {
+    grid = Array.from({ length: COLS }, () => []);
+    over = null;
+    first = first === X ? O : X;
+    turn = first;
+    cpuThinking = false;
+    paint();
+    paintStatus();
+    if (mode !== '2p' && turn === O) {
+      cpuThinking = true;
+      setTimeout(cpuMove, 500);
+    }
+  }
+
+  function startMode(m) {
+    mode = m;
+    score = { x: 0, o: 0, d: 0 };
+    vsLabel.textContent = m === '2p' ? '🔴 X and 🔵 O take turns — click a column'
+      : m === 'easy' ? 'You are 🔴 X — the CPU makes mistakes'
+      : 'You are 🔴 X — the CPU plays a strong alpha-beta search';
+    menu.style.display = 'none';
+    game.style.display = 'block';
+    buildBoard();
+    first = O;
+    newRound();
+  }
+
+  boardEl.addEventListener('click', (e) => {
+    const col = e.target.closest('.col');
+    if (col) play(Number(col.dataset.c));
+  });
+  $('#newRound').addEventListener('click', newRound);
+  $('#toMenu').addEventListener('click', () => {
+    game.style.display = 'none';
+    menu.style.display = 'block';
+  });
+  document.querySelectorAll('.menu-btn').forEach((b) =>
+    b.addEventListener('click', () => startMode(b.dataset.mode)));
+})();
+</script>
+</body>
+</html>
