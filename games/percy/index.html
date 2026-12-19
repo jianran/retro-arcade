@@ -62,7 +62,7 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
 
   let running = false, score = 0, camp = 3, wave = 0, combo = 0, comboTimer = 0;
   let monsters = [], blasts = [], spawnQueue = [], spawnTimer = 0, waveBanner = '', waveBannerT = 0;
-  let over = false;
+  let over = false, betweenWaves = false;
 
   const audio = (() => {
     let ctx = null;
@@ -101,6 +101,7 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
 
   function startWave() {
     if (over) return;
+    betweenWaves = false;
     wave++;
     waveEl.textContent = wave + '/6';
     spawnQueue = makeWave(wave);
@@ -162,8 +163,9 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
       }
     }
     monsters = monsters.filter((m) => !m.dead);
-    // wave cleared
-    if (!monsters.length && !spawnQueue.length && wave > 0 && !over) {
+    // wave cleared — schedule the next wave exactly once
+    if (!monsters.length && !spawnQueue.length && wave > 0 && !over && !betweenWaves) {
+      betweenWaves = true;
       if (wave >= 6) endGame(true);
       else setTimeout(startWave, 1200);
     }
@@ -283,7 +285,7 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
   });
 
   goBtn.addEventListener('click', () => {
-    score = 0; camp = 3; wave = 0; combo = 1; over = false;
+    score = 0; camp = 3; wave = 0; combo = 1; over = false; betweenWaves = false;
     monsters = []; blasts = []; spawnQueue = []; waveBannerT = 0;
     scoreEl.textContent = '0';
     hpEl.textContent = '♥♥♥';
