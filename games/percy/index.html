@@ -20,7 +20,6 @@ h1 { font-size: 32px; letter-spacing: 1px; color: #7fd4ff; text-shadow: 0 0 18px
 .btn.primary { border-color: #ffd65a; color: #ffd65a; background: rgba(255, 214, 90, 0.12); }
 .btn:disabled { opacity: 0.45; cursor: default; }
 
-/* ---- camp (shop) screen ---- */
 #camp { display: block; }
 #wallet { font-size: 20px; font-weight: 800; color: #ffd65a; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
 #roster { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 6px 0 12px; }
@@ -28,7 +27,6 @@ h1 { font-size: 32px; letter-spacing: 1px; color: #7fd4ff; text-shadow: 0 0 18px
   background: rgba(18, 34, 60, 0.85); cursor: pointer; position: relative; transition: border 0.12s, transform 0.1s; }
 .char:hover { transform: translateY(-2px); }
 .char.owned { border-color: rgba(127, 212, 255, 0.6); }
-.char.sel { border-color: #ffd65a; box-shadow: 0 0 14px rgba(255, 214, 90, 0.5); }
 .char.locked { opacity: 0.4; cursor: default; }
 .char .em { font-size: 26px; }
 .char .nm { font-weight: 800; font-size: 11px; margin: 2px 0; }
@@ -37,11 +35,10 @@ h1 { font-size: 32px; letter-spacing: 1px; color: #7fd4ff; text-shadow: 0 0 18px
 .r-common { color: #9fb4c0; } .r-rare { color: #4a9dff; } .r-epic { color: #c05bff; } .r-legendary { color: #ffa62b; }
 #packMsg { min-height: 20px; font-size: 14px; font-weight: 700; margin-top: 6px; }
 
-/* ---- battle screen ---- */
 #battle { display: none; }
 #hud { display: flex; justify-content: center; gap: 26px; font-size: 15px; font-weight: 700; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
 #hud .t { color: #7fa8d0; }
-canvas { display: block; margin: 0 auto; border-radius: 16px; cursor: crosshair;
+canvas { display: block; margin: 0 auto; border-radius: 16px;
   border: 2px solid rgba(127, 212, 255, 0.35); background: linear-gradient(#0d2540, #123a5e); }
 #end { display: none; margin-top: 12px; }
 #rank { font-size: 19px; font-weight: 800; color: #ffd65a; margin-bottom: 4px; }
@@ -51,7 +48,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px; cursor: crosshair;
 <body>
 <div id="app">
   <h1>🌊 CAMP HALF-BLOOD: BORDER DEFENSE</h1>
-  <div id="sub">A Percy Jackson fan game — earn drachmas, open packs, collect the campers!</div>
+  <div id="sub">A Percy Jackson auto-battler — campers march up, monsters march down, waves never end!</div>
 
   <div id="camp">
     <div id="wallet">🪙 0</div>
@@ -64,9 +61,9 @@ canvas { display: block; margin: 0 auto; border-radius: 16px; cursor: crosshair;
   <div id="battle">
     <div id="hud">
       <span class="t">Drachmas</span><span id="score">0</span>
-      <span class="t">Wave</span><span id="wave">1/6</span>
+      <span class="t">Wave</span><span id="wave">1</span>
       <span class="t">Border</span><span id="hp">♥♥♥</span>
-      <span class="t">Combo</span><span id="combo">x1</span>
+      <span class="t">Campers</span><span id="alive">0</span>
     </div>
     <canvas id="cv" width="720" height="480"></canvas>
     <div id="end">
@@ -84,71 +81,58 @@ canvas { display: block; margin: 0 auto; border-radius: 16px; cursor: crosshair;
   const campEl = $('#camp'), battleEl = $('#battle'), rosterEl = $('#roster'),
         walletEl = $('#wallet'), packBtn = $('#packBtn'), fightBtn = $('#fightBtn'),
         packMsg = $('#packMsg'), cv = $('#cv'), g = cv.getContext('2d'),
-        scoreEl = $('#score'), waveEl = $('#wave'), hpEl = $('#hp'), comboEl = $('#combo'),
+        scoreEl = $('#score'), waveEl = $('#wave'), hpEl = $('#hp'), aliveEl = $('#alive'),
         endEl = $('#end'), rankEl = $('#rank'), flavorEl = $('#flavor'), campBtn = $('#campBtn');
-  const W = cv.width, H = cv.height, BORDER = H - 62;
+  const W = cv.width, H = cv.height, BORDER = H - 56, CAMP_LINE = 90;
 
   /* ================= roster & save ================= */
   const ROSTER = [
-    { id: 'percy',    name: 'Percy Jackson',   emoji: '🌊', rarity: 'common',    dmg: 1,   radius: 12, chain: 0,    comboTime: 2, desc: 'Wide water blasts' },
-    { id: 'annabeth', name: 'Annabeth Chase',  emoji: '🗡️', rarity: 'common',    dmg: 1.5, radius: 0,  chain: 0,    comboTime: 5, desc: 'Long combos, sharp daggers' },
-    { id: 'grover',   name: 'Grover Underwood', emoji: '🐐', rarity: 'common',   dmg: 1,   radius: 0,  chain: 0,    comboTime: 3, slow: true, desc: 'Nature slows the monsters' },
-    { id: 'clarisse', name: 'Clarisse La Rue', emoji: '⚔️', rarity: 'common',    dmg: 2,   radius: 0,  chain: 0,    comboTime: 2, desc: 'Heavy hits' },
-    { id: 'thalia',   name: 'Thalia Grace',    emoji: '⚡', rarity: 'rare',      dmg: 1.2, radius: 0,  chain: 0.3,  comboTime: 2, desc: 'Lightning chains' },
-    { id: 'leo',      name: 'Leo Valdez',      emoji: '🔥', rarity: 'rare',      dmg: 1.4, radius: 6,  chain: 0,    comboTime: 2, desc: 'Fire splash' },
-    { id: 'piper',    name: 'Piper McLean',    emoji: '🎤', rarity: 'rare',      dmg: 1,   radius: 0,  chain: 0,    comboTime: 4, pause: true, desc: 'Charmspeak: monsters freeze' },
-    { id: 'frank',    name: 'Frank Zhang',     emoji: '🐻', rarity: 'rare',      dmg: 1.8, radius: 0,  chain: 0,    comboTime: 2, desc: 'Shapeshifter strength' },
-    { id: 'nico',     name: 'Nico di Angelo',  emoji: '💀', rarity: 'epic',      dmg: 1.5, radius: 0,  chain: 0.5,  comboTime: 3, desc: 'Shadow chains' },
-    { id: 'hazel',    name: 'Hazel Levesque',  emoji: '💎', rarity: 'epic',      dmg: 2,   radius: 10, chain: 0,    comboTime: 3, desc: 'Gemstone barrage' },
-    { id: 'will',     name: 'Will Solace',     emoji: '☀️', rarity: 'epic',      dmg: 1.2, radius: 0,  chain: 0,    comboTime: 2, heal: true, desc: 'Heals the border each wave' },
-    { id: 'jason',    name: 'Jason Grace',     emoji: '🌪️', rarity: 'legendary', dmg: 2.5, radius: 14, chain: 0.35, comboTime: 3, desc: 'Storm and lightning' },
+    { id: 'percy',    name: 'Percy Jackson',    emoji: '🌊', rarity: 'common',    dps: 8,  hp: 40, range: 34, desc: 'Wide reach' },
+    { id: 'annabeth', name: 'Annabeth Chase',   emoji: '🗡️', rarity: 'common',    dps: 10, hp: 40, range: 22, desc: 'Fast precise strikes' },
+    { id: 'grover',   name: 'Grover Underwood', emoji: '🐐', rarity: 'common',    dps: 6,  hp: 46, range: 22, slow: true, desc: 'Aura slows monsters' },
+    { id: 'clarisse', name: 'Clarisse La Rue',  emoji: '⚔️', rarity: 'common',    dps: 13, hp: 58, range: 20, desc: 'Heavy hits, tanky' },
+    { id: 'thalia',   name: 'Thalia Grace',     emoji: '⚡', rarity: 'rare',      dps: 9,  hp: 40, range: 26, chain: 2, desc: 'Lightning chains' },
+    { id: 'leo',      name: 'Leo Valdez',       emoji: '🔥', rarity: 'rare',      dps: 11, hp: 42, range: 24, splash: 40, desc: 'Fire splash' },
+    { id: 'piper',    name: 'Piper McLean',     emoji: '🎤', rarity: 'rare',      dps: 7,  hp: 40, range: 24, pause: true, desc: 'Charmspeak freezes' },
+    { id: 'frank',    name: 'Frank Zhang',      emoji: '🐻', rarity: 'rare',      dps: 12, hp: 66, range: 20, desc: 'Shapeshifter tank' },
+    { id: 'nico',     name: 'Nico di Angelo',   emoji: '💀', rarity: 'epic',      dps: 12, hp: 44, range: 26, chain: 3, desc: 'Shadow chains' },
+    { id: 'hazel',    name: 'Hazel Levesque',   emoji: '💎', rarity: 'epic',      dps: 14, hp: 44, range: 26, splash: 55, desc: 'Gem barrage' },
+    { id: 'will',     name: 'Will Solace',      emoji: '☀️', rarity: 'epic',      dps: 8,  hp: 44, range: 24, heal: true, desc: 'Heals nearby campers' },
+    { id: 'jason',    name: 'Jason Grace',      emoji: '🌪️', rarity: 'legendary', dps: 18, hp: 60, range: 40, chain: 3, desc: 'Storm and lightning' },
   ];
   const PACK_COST = 100;
   const PACK_ODDS = { common: 55, rare: 30, epic: 12, legendary: 3 };
   const SAVE_KEY = 'pjo-save-v1';
 
   let save = null;
-  function defaultSave() {
-    return { drachmas: 0, chars: { percy: 1 }, selected: 'percy' };
-  }
+  function defaultSave() { return { drachmas: 0, chars: { percy: 1 } }; }
   function loadSave() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       const s = raw ? JSON.parse(raw) : null;
-      if (s && typeof s.drachmas === 'number' && s.chars && s.chars.percy) {
-        if (typeof s.selected !== 'string' || !s.chars[s.selected]) s.selected = 'percy';
-        return s;
-      }
+      if (s && typeof s.drachmas === 'number' && s.chars && s.chars.percy) return s;
     } catch (e) {}
     return defaultSave();
   }
-  function persist() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
-  }
+  function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
   const charById = (id) => ROSTER.find((c) => c.id === id);
   const lvlOf = (id) => save.chars[id] || 0;
-  // Damage scales with level: +50% per level.
-  const dmgOf = (c) => c.dmg * (1 + 0.5 * ((lvlOf(c.id) || 1) - 1));
+  // Level scaling: dps +40%/level, hp +35%/level.
+  const dpsOf = (c) => c.dps * (1 + 0.4 * (lvlOf(c.id) - 1));
+  const hpOf = (c) => c.hp * (1 + 0.35 * (lvlOf(c.id) - 1));
 
-  /* ================= camp screen ================= */
   function renderRoster() {
     rosterEl.innerHTML = '';
     for (const c of ROSTER) {
       const lv = lvlOf(c.id);
       const owned = lv > 0;
       const el = document.createElement('div');
-      el.className = 'char' + (owned ? ' owned' : ' locked') + (save.selected === c.id ? ' sel' : '');
+      el.className = 'char' + (owned ? ' owned' : ' locked');
       el.innerHTML = '<div class="em">' + c.emoji + '</div>' +
         '<div class="nm">' + c.name + '</div>' +
         '<div class="lv">' + (owned ? 'Lv ' + lv : '???') + '</div>' +
         '<div class="rt r-' + c.rarity + '">' + (owned ? c.rarity.toUpperCase() + ' · ' + c.desc : 'Not owned') + '</div>';
-      el.addEventListener('click', () => {
-        if (!owned) return;
-        save.selected = c.id;
-        persist();
-        renderRoster();
-      });
       rosterEl.appendChild(el);
     }
     walletEl.textContent = '🪙 ' + save.drachmas;
@@ -158,7 +142,6 @@ canvas { display: block; margin: 0 auto; border-radius: 16px; cursor: crosshair;
   function buyPack() {
     if (save.drachmas < PACK_COST) return;
     save.drachmas -= PACK_COST;
-    // roll rarity
     const roll = Math.random() * 100;
     let rarity = 'common', acc = 0;
     for (const [r, p] of Object.entries(PACK_ODDS)) { acc += p; if (roll < acc) { rarity = r; break; } }
@@ -170,33 +153,31 @@ canvas { display: block; margin: 0 auto; border-radius: 16px; cursor: crosshair;
     packMsg.textContent = ownedBefore
       ? pick.emoji + ' Duplicate! ' + pick.name + ' leveled up to Lv ' + save.chars[pick.id] + '!'
       : pick.emoji + ' NEW: ' + pick.name + ' (' + rarity + ')!';
-    packMsg.className = '';
     renderRoster();
   }
 
-  /* ================= battle ================= */
+  /* ================= auto-battle ================= */
   const TYPES = {
-    hellhound: { name: 'Hellhound', hp: 1,  speed: 64, w: 44, h: 34, pts: 5,  color: '#8a2a1a' },
-    harpy:     { name: 'Harpy',     hp: 1,  speed: 92, w: 40, h: 34, pts: 8,  color: '#b070c0' },
-    empousa:   { name: 'Empousa',   hp: 2,  speed: 55, w: 42, h: 40, pts: 15, color: '#d0508a' },
-    dracaena:  { name: 'Dracaena',  hp: 2,  speed: 50, w: 44, h: 44, pts: 18, color: '#3f9a4a' },
-    fury:      { name: 'Fury',      hp: 3,  speed: 70, w: 46, h: 42, pts: 25, color: '#5a2a6a' },
-    cyclops:   { name: 'Cyclops',   hp: 3,  speed: 38, w: 54, h: 52, pts: 30, color: '#c8953d' },
-    minotaur:  { name: 'Minotaur',  hp: 16, speed: 30, w: 64, h: 62, pts: 250, color: '#5e4422' },
+    hellhound: { name: 'Hellhound', hp: 6,  dps: 2,  speed: 55, w: 40, h: 30, pts: 5,  color: '#8a2a1a' },
+    harpy:     { name: 'Harpy',     hp: 4,  dps: 3,  speed: 85, w: 36, h: 30, pts: 8,  color: '#b070c0' },
+    empousa:   { name: 'Empousa',   hp: 12, dps: 4,  speed: 45, w: 40, h: 38, pts: 15, color: '#d0508a' },
+    dracaena:  { name: 'Dracaena',  hp: 14, dps: 4,  speed: 42, w: 40, h: 40, pts: 18, color: '#3f9a4a' },
+    fury:      { name: 'Fury',      hp: 18, dps: 6,  speed: 60, w: 42, h: 38, pts: 25, color: '#5a2a6a' },
+    cyclops:   { name: 'Cyclops',   hp: 26, dps: 8,  speed: 32, w: 50, h: 48, pts: 30, color: '#c8953d' },
+    minotaur:  { name: 'Minotaur',  hp: 70, dps: 12, speed: 26, w: 60, h: 58, pts: 250, color: '#5e4422' },
   };
   const WAVE_NAMES = {
     1: 'WAVE 1 — HELLHOUNDS AT THE BORDER',
     2: 'WAVE 2 — HARPIES ON THE WING',
-    3: 'WAVE 3 — EMPOUSAI, SERVANTS OF HECATE',
-    4: 'WAVE 4 — DRACAENAE, THE SNAKE WOMEN',
+    3: 'WAVE 3 — EMPOUSAI',
+    4: 'WAVE 4 — DRACAENAE',
     5: 'WAVE 5 — ALECTO\u2019S FURIES',
     6: 'WAVE 6 — THE MINOTAUR',
   };
 
-  let running = false, runScore = 0, camp = 3, wave = 0, combo = 1, comboTimer = 0;
-  let monsters = [], blasts = [], drops = [], spawnQueue = [], spawnTimer = 0, waveBanner = '', waveBannerT = 0;
-  let over = false, betweenWaves = false, chainFlash = [], pauseTimer = 0;
-  let heroC = null; // the selected character for this run
+  let running = false, runScore = 0, camp = 3, wave = 0;
+  let monsters = [], campers = [], drops = [], spawnQueue = [], spawnTimer = 0, waveBanner = '', waveBannerT = 0;
+  let over = false, betweenWaves = false, effects = [];
 
   const audio = (() => {
     let ctx = null;
@@ -207,31 +188,45 @@ canvas { display: block; margin: 0 auto; border-radius: 16px; cursor: crosshair;
       o.type = type || 'sine';
       o.frequency.setValueAtTime(f0, t);
       o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
-      gn.gain.setValueAtTime(vol || 0.06, t);
+      gn.gain.setValueAtTime(vol || 0.05, t);
       gn.gain.exponentialRampToValueAtTime(0.001, t + dur);
       o.connect(gn); gn.connect(ctx.destination);
       o.start(t); o.stop(t + dur + 0.02);
     };
     return {
       ensure() { if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC(); } if (ctx && ctx.state === 'suspended') ctx.resume(); },
-      hit() { beep(700, 300, 0.08, 'sine', 0.05); },
-      kill() { beep(500, 900, 0.1, 'triangle', 0.07); },
-      hurt() { beep(180, 90, 0.25, 'square', 0.06); },
-      riptide() { beep(880, 1320, 0.25, 'sawtooth', 0.07); },
-      pack() { beep(523, 523, 0.09, 'sine', 0.06); beep(659, 659, 0.09, 'sine', 0.06); beep(784, 784, 0.14, 'sine', 0.06); },
+      hit() { beep(700, 300, 0.07, 'sine', 0.04); },
+      kill() { beep(500, 900, 0.1, 'triangle', 0.06); },
+      hurt() { beep(180, 90, 0.25, 'square', 0.05); },
+      riptide() { beep(880, 1320, 0.25, 'sawtooth', 0.06); },
+      pack() { beep(523, 523, 0.09, 'sine', 0.05); beep(659, 659, 0.09, 'sine', 0.05); beep(784, 784, 0.14, 'sine', 0.05); },
       waveStart() { beep(440, 440, 0.1, 'square', 0.04); beep(660, 660, 0.12, 'square', 0.04); },
     };
   })();
 
+  const scaleM = (base, n) => base * (1 + 0.22 * (n - 1)); // monster hp scale
+  const scaleD = (base, n) => base * (1 + 0.15 * (n - 1)); // monster dps scale
+  const ptsAt = (pts, n) => Math.round(pts * (1 + 0.1 * (n - 1)));
+
   function makeWave(n) {
     const list = [];
     const mk = (type, delay) => list.push({ type, delay });
-    if (n === 1) { for (let i = 0; i < 5; i++) mk('hellhound', i * 0.7); }
-    else if (n === 2) { for (let i = 0; i < 6; i++) mk('hellhound', i * 0.55); for (let i = 0; i < 2; i++) mk('harpy', 1 + i * 0.8); }
-    else if (n === 3) { for (let i = 0; i < 4; i++) mk('harpy', i * 0.5); for (let i = 0; i < 3; i++) mk('empousa', 0.5 + i * 1.1); }
-    else if (n === 4) { for (let i = 0; i < 4; i++) mk('dracaena', i * 0.8); for (let i = 0; i < 3; i++) mk('empousa', 0.8 + i * 1.1); }
-    else if (n === 5) { for (let i = 0; i < 3; i++) mk('fury', i * 0.7); for (let i = 0; i < 2; i++) mk('cyclops', 1.5 + i * 1.4); for (let i = 0; i < 2; i++) mk('harpy', 2 + i * 0.6); }
-    else { mk('minotaur', 0.5); for (let i = 0; i < 3; i++) mk('hellhound', 3 + i * 0.8); for (let i = 0; i < 2; i++) mk('dracaena', 4 + i * 1); }
+    const count = Math.min(14, 4 + Math.ceil(n * 0.9));
+    if (n <= 6) {
+      if (n === 1) { for (let i = 0; i < 4; i++) mk('hellhound', i * 0.9); }
+      else if (n === 2) { for (let i = 0; i < 6; i++) mk('hellhound', i * 0.55); for (let i = 0; i < 2; i++) mk('harpy', 1 + i * 0.8); }
+      else if (n === 3) { for (let i = 0; i < 4; i++) mk('harpy', i * 0.5); for (let i = 0; i < 3; i++) mk('empousa', 0.5 + i * 1.1); }
+      else if (n === 4) { for (let i = 0; i < 4; i++) mk('dracaena', i * 0.8); for (let i = 0; i < 3; i++) mk('empousa', 0.8 + i * 1.1); }
+      else if (n === 5) { for (let i = 0; i < 3; i++) mk('fury', i * 0.7); for (let i = 0; i < 2; i++) mk('cyclops', 1.5 + i * 1.4); for (let i = 0; i < 2; i++) mk('harpy', 2 + i * 0.6); }
+      else { mk('minotaur', 0.5); for (let i = 0; i < 3; i++) mk('hellhound', 3 + i * 0.8); for (let i = 0; i < 2; i++) mk('dracaena', 4 + i * 1); }
+    } else {
+      // infinite waves: an endless mixed grind that keeps scaling
+      const pool = ['hellhound', 'harpy', 'empousa', 'dracaena', 'fury', 'cyclops', 'minotaur'];
+      for (let i = 0; i < count; i++) {
+        const type = pool[Math.floor(Math.random() * (n > 12 ? pool.length : 5))];
+        mk(type, i * (0.9 - Math.min(0.5, n * 0.015)));
+      }
+    }
     return list;
   }
 
@@ -239,64 +234,59 @@ canvas { display: block; margin: 0 auto; border-radius: 16px; cursor: crosshair;
     if (over) return;
     betweenWaves = false;
     wave++;
-    waveEl.textContent = wave + '/6';
-    if (heroC.heal) camp = Math.min(3, camp + 1), hpEl.textContent = '♥'.repeat(camp);
+    waveEl.textContent = String(wave);
     spawnQueue = makeWave(wave);
     spawnTimer = 0;
     waveBanner = WAVE_NAMES[wave] || ('WAVE ' + wave);
-    waveBannerT = 2.2;
+    waveBannerT = 2;
     audio.waveStart();
   }
 
   function spawn(t) {
-    const lane = 0.1 + Math.random() * 0.8;
+    // early waves cluster toward the middle so a lone camper can hold the line
+    const lane = wave <= 2 ? 0.2 + Math.random() * 0.6 : 0.1 + Math.random() * 0.8;
     monsters.push(Object.assign({}, TYPES[t.type], {
-      x: 40 + lane * (W - 80), y: -50, hp: TYPES[t.type].hp, zig: Math.random() * 7,
+      x: 40 + lane * (W - 80), y: -40,
+      hp: scaleM(TYPES[t.type].hp, wave), maxHp: scaleM(TYPES[t.type].hp, wave),
+      dps: scaleD(TYPES[t.type].dps, wave), pts: ptsAt(TYPES[t.type].pts, wave),
+      zig: Math.random() * 7, atkCd: 0,
     }));
   }
 
-  function blast(x, y, color) {
-    blasts.push({ x, y, life: 0.35, maxLife: 0.35, color: color || 'rgba(120,210,255,1)' });
+  function deployCampers() {
+    campers = [];
+    const owned = ROSTER.filter((c) => lvlOf(c.id) > 0);
+    const spacing = Math.min(120, (W - 80) / Math.max(1, owned.length));
+    owned.forEach((c, i) => {
+      const u = Object.assign({}, c, {
+        x: 40 + spacing * i + spacing / 2, y: BORDER - 30,
+        dps: dpsOf(c), hp: hpOf(c), maxHp: hpOf(c),
+        atkCd: Math.random() * 0.3, auraT: 0, dead: false,
+      });
+      campers.push(u);
+    });
+    aliveEl.textContent = String(campers.length);
   }
 
-  function hitMonster(m, viaChain) {
-    m.hp -= dmgOf(heroC);
-    audio.hit();
-    blast(m.x, m.y, viaChain ? 'rgba(255,240,150,1)' : undefined);
-    if (m.hp <= 0) {
+  function burst(x, y, color) {
+    effects.push({ x, y, life: 0.3, maxLife: 0.3, color: color || 'rgba(120,210,255,1)' });
+  }
+
+  function damageMonster(m, dmg, color) {
+    m.hp -= dmg;
+    burst(m.x, m.y, color);
+    if (m.hp <= 0 && !m.dead) {
       m.dead = true;
-      runScore += Math.round(m.pts * combo);
-      if (!viaChain) { combo = Math.min(combo + 1, 5); comboTimer = heroC.comboTime; }
+      runScore += m.pts;
       scoreEl.textContent = runScore;
-      comboEl.textContent = 'x' + combo;
       audio.kill();
-      if (Math.random() < 0.08 && !drops.length) drops.push({ x: m.x, y: m.y, life: 6, vy: 40 });
-      if (heroC.chain > 0 && Math.random() < heroC.chain) {
-        let nearest = null, best = 9999;
-        for (const o of monsters) {
-          if (o.dead) continue;
-          const d = Math.hypot(o.x - m.x, o.y - m.y);
-          if (d < best && d > 0) { best = d; nearest = o; }
-        }
-        if (nearest && best < 160) {
-          chainFlash.push({ x1: m.x, y1: m.y, x2: nearest.x, y2: nearest.y, life: 0.2, maxLife: 0.2 });
-          hitMonster(nearest, true);
-        }
-      }
+      if (Math.random() < 0.07 && !drops.length) drops.push({ x: m.x, y: m.y, life: 7, vy: 46 });
     }
   }
 
   function tick(dt) {
     if (waveBannerT > 0) waveBannerT -= dt;
-    // Piper's charmspeak: periodic freeze
-    if (heroC.pause) {
-      pauseTimer -= dt;
-      if (pauseTimer <= 0) {
-        pauseTimer = 8;
-        for (const m of monsters) m.frozen = 0.8;
-      }
-    }
-    for (const m of monsters) if (m.frozen) m.frozen -= dt;
+    // spawning
     if (spawnQueue.length) {
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
@@ -305,32 +295,145 @@ canvas { display: block; margin: 0 auto; border-radius: 16px; cursor: crosshair;
         spawnTimer = s.delay;
       }
     }
+    // campers: auras, healing, charmspeak
+    for (const u of campers) {
+      if (u.dead) continue;
+      if (u.heal) {
+        for (const o of campers) {
+          if (o.dead) continue;
+          if (Math.hypot(o.x - u.x, o.y - u.y) < 80) o.hp = Math.min(o.maxHp, o.hp + 2.5 * dt);
+        }
+      }
+      if (u.pause) {
+        u.auraT += dt;
+        if (u.auraT >= 6) {
+          u.auraT = 0;
+          for (const m of monsters) if (Math.hypot(m.x - u.x, m.y - u.y) < 90) m.frozen = 0.8;
+        }
+      }
+    }
+    // monsters: freeze, move, attack
     for (const m of monsters) {
-      if (m.frozen > 0) continue;
-      m.y += m.speed * (heroC.slow ? 0.85 : 1) * dt;
-      m.x += Math.sin((m.y / 60) * (m.zig || 1)) * 26 * dt;
-      if (m.y >= BORDER && !m.dead) {
-        m.dead = true;
-        camp--;
-        hpEl.textContent = '♥'.repeat(Math.max(0, camp));
-        combo = 1; comboEl.textContent = 'x1';
-        audio.hurt();
-        if (camp <= 0) endGame(false);
+      if (m.dead) continue;
+      if (m.frozen) { m.frozen -= dt; continue; }
+      // slowed by Grover's aura
+      let sp = m.speed;
+      for (const u of campers) {
+        if (!u.dead && u.slow && Math.hypot(u.x - m.x, u.y - m.y) < 90) { sp *= 0.8; break; }
+      }
+      // aggro: advance toward the nearest camper within 140px
+      let target = null, best = 140;
+      for (const u of campers) {
+        if (u.dead) continue;
+        const d = Math.hypot(u.x - m.x, u.y - m.y);
+        if (d < best) { best = d; target = u; }
+      }
+      if (target) {
+        if (best > 24) {
+          // close in (can move up or down)
+          m.y += Math.sign(target.y - m.y) * sp * dt;
+          m.x += Math.sign(target.x - m.x) * Math.min(sp, Math.abs(target.x - m.x)) * dt;
+        } else {
+          // stand and fight
+          target.hp -= m.dps * dt;
+          m.atkCd -= dt;
+          if (m.atkCd <= 0) { m.atkCd = 0.5; burst(target.x, target.y, 'rgba(255,120,90,1)'); }
+          if (target.hp <= 0) { target.dead = true; audio.hurt(); }
+        }
+      } else {
+        m.y += sp * dt;
+        m.x += Math.sin((m.y / 60) * (m.zig || 1)) * 20 * dt;
+        if (m.y >= BORDER) {
+          m.dead = true;
+          camp--;
+          hpEl.textContent = '♥'.repeat(Math.max(0, camp));
+          audio.hurt();
+          if (camp <= 0) endGame();
+        }
       }
     }
     monsters = monsters.filter((m) => !m.dead);
+    // campers: attack
+    for (const u of campers) {
+      if (u.dead) continue;
+      u.atkCd -= dt;
+      // march upward toward the nearest monster, attack within range
+      let target = null, best = 9999;
+      for (const m of monsters) {
+        const d = Math.hypot(m.x - u.x, m.y - u.y);
+        if (d < best) { best = d; target = m; }
+      }
+      if (target) {
+        if (best > u.range) {
+          // chase the monster (up or down), stay between the camp line and the border
+          u.y += Math.sign(target.y - u.y) * 60 * dt;
+          u.x += Math.sign(target.x - u.x) * Math.min(60, Math.abs(target.x - u.x)) * dt;
+          u.y = Math.max(CAMP_LINE, Math.min(BORDER - 20, u.y));
+        } else if (u.atkCd <= 0) {
+          u.atkCd = 0.5;
+          damageMonster(target, u.dps * 0.5, 'rgba(140,220,255,1)');
+          if (u.chain) {
+            let extra = u.chain;
+            for (const o of monsters) {
+              if (extra <= 0 || o.dead || o === target) continue;
+              if (Math.hypot(o.x - target.x, o.y - target.y) < 90) {
+                damageMonster(o, u.dps * 0.25, 'rgba(255,240,150,1)');
+                extra--;
+              }
+            }
+          }
+          if (u.splash) {
+            for (const o of monsters) {
+              if (o.dead || o === target) continue;
+              if (Math.hypot(o.x - target.x, o.y - target.y) < u.splash) {
+                damageMonster(o, u.dps * 0.2, 'rgba(255,150,80,1)');
+              }
+            }
+          }
+        }
+      } else if (u.y > CAMP_LINE) {
+        u.y -= 34 * dt; // hold position near the top line
+        u.y = Math.max(CAMP_LINE, u.y);
+      }
+    }
+    // dead campers drop out (revive at next run)
+    campers = campers.filter((u) => !u.dead);
+    aliveEl.textContent = String(campers.length);
+    if (!campers.length) {
+      // last camper down: monsters pour over
+      for (const m of monsters) {
+        m.y += m.speed * dt;
+        if (m.y >= BORDER && !m.dead) {
+          m.dead = true;
+          camp--;
+          hpEl.textContent = '♥'.repeat(Math.max(0, camp));
+          if (camp <= 0) endGame();
+        }
+      }
+      monsters = monsters.filter((m) => !m.dead);
+    }
+    // riptide drops: a camper touching it triggers the screen blast
     for (const d of drops) { d.y += d.vy * dt; d.life -= dt; }
     drops = drops.filter((d) => d.life > 0 && d.y < BORDER);
-    if (!monsters.length && !spawnQueue.length && wave > 0 && !over && !betweenWaves) {
-      betweenWaves = true;
-      if (wave >= 6) endGame(true);
-      else setTimeout(startWave, 1200);
+    for (const d of drops) {
+      for (const u of campers) {
+        if (u.dead) continue;
+        if (Math.hypot(u.x - d.x, u.y - d.y) < 30) {
+          d.life = 0;
+          audio.riptide();
+          for (const m of monsters) damageMonster(m, 30 + wave * 2, 'rgba(200,240,255,1)');
+          break;
+        }
+      }
     }
-    for (const b of blasts) b.life -= dt;
-    blasts = blasts.filter((b) => b.life > 0);
-    for (const c of chainFlash) c.life -= dt;
-    chainFlash = chainFlash.filter((c) => c.life > 0);
-    if (combo > 1) { comboTimer -= dt; if (comboTimer <= 0) { combo = 1; comboEl.textContent = 'x1'; } }
+    // effects
+    for (const e of effects) e.life -= dt;
+    effects = effects.filter((e) => e.life > 0);
+    // wave cleared
+    if (!monsters.length && !spawnQueue.length && !over && !betweenWaves) {
+      betweenWaves = true;
+      setTimeout(startWave, 1300);
+    }
   }
 
   function draw() {
@@ -341,7 +444,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px; cursor: crosshair;
     g.fillRect(0, BORDER, W, 6);
     g.fillStyle = '#7a4a12';
     g.fillRect(0, BORDER + 6, W, H - BORDER - 6);
-    // Thalia's pine tree
+    // Thalia's pine
     g.fillStyle = '#5e3a1a';
     g.fillRect(W / 2 - 3, BORDER - 58, 6, 58);
     g.fillStyle = '#2f9e57';
@@ -351,155 +454,133 @@ canvas { display: block; margin: 0 auto; border-radius: 16px; cursor: crosshair;
       g.lineTo(W / 2 + dx + r, BORDER + dy + r * 0.5);
       g.closePath(); g.fill();
     }
-    for (const m of monsters) drawMonster(m);
+    // campers' line
+    g.strokeStyle = 'rgba(127,212,255,0.25)';
+    g.setLineDash([6, 6]);
+    g.beginPath(); g.moveTo(0, CAMP_LINE); g.lineTo(W, CAMP_LINE); g.stroke();
+    g.setLineDash([]);
+    // monsters + campers (drawn with hp bars)
+    for (const m of monsters) drawUnit(m, true);
+    for (const u of campers) drawUnit(u, false);
     for (const d of drops) {
       g.fillStyle = 'rgba(140, 220, 255, 0.6)';
-      g.beginPath(); g.arc(d.x, d.y, 14, 0, 7); g.fill();
-      g.strokeStyle = 'rgba(255,255,255,0.9)';
-      g.lineWidth = 2;
-      g.beginPath(); g.moveTo(d.x, d.y - 12); g.lineTo(d.x, d.y + 12); g.stroke();
-      g.beginPath(); g.moveTo(d.x - 5, d.y - 6); g.lineTo(d.x + 5, d.y - 6); g.stroke();
-      g.fillStyle = '#fff';
-      g.font = 'bold 11px system-ui';
-      g.textAlign = 'center';
-      g.fillText('RIPTIDE!', d.x, d.y - 18);
+      g.beginPath(); g.arc(d.x, d.y, 12, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(d.x, d.y - 10); g.lineTo(d.x, d.y + 10); g.stroke();
+      g.fillStyle = '#fff'; g.font = 'bold 10px system-ui'; g.textAlign = 'center';
+      g.fillText('RIPTIDE!', d.x, d.y - 16);
       g.textAlign = 'start';
     }
-    for (const b of blasts) {
-      const a = b.life / b.maxLife;
-      g.strokeStyle = b.color;
+    for (const e of effects) {
+      const a = e.life / e.maxLife;
+      g.strokeStyle = e.color;
       g.globalAlpha = a;
       g.lineWidth = 3;
-      g.beginPath(); g.arc(b.x, b.y, (1 - a) * 26 + 5, 0, 7); g.stroke();
-      g.beginPath(); g.arc(b.x, b.y, (1 - a) * 10 + 2, 0, 7); g.fill();
+      g.beginPath(); g.arc(e.x, e.y, (1 - a) * 22 + 4, 0, 7); g.stroke();
       g.globalAlpha = 1;
-    }
-    for (const c of chainFlash) {
-      g.strokeStyle = 'rgba(255,240,150,' + (c.life / c.maxLife) + ')';
-      g.lineWidth = 2.5;
-      g.beginPath(); g.moveTo(c.x1, c.y1); g.lineTo(c.x2, c.y2); g.stroke();
     }
     if (waveBannerT > 0) {
       g.fillStyle = 'rgba(5, 13, 26, 0.6)';
-      g.fillRect(0, H / 2 - 34, W, 68);
+      g.fillRect(0, H / 2 - 30, W, 60);
       g.fillStyle = '#ffd65a';
-      g.font = 'bold 24px system-ui';
+      g.font = 'bold 22px system-ui';
       g.textAlign = 'center';
-      g.fillText(waveBanner, W / 2, H / 2 + 10);
+      g.fillText(waveBanner, W / 2, H / 2 + 9);
       g.textAlign = 'start';
     }
   }
 
-  function drawMonster(m) {
+  function drawUnit(m, isMonster) {
     const { x, y, w, h } = m;
     const t = Date.now() / 140;
     g.save();
     g.translate(x, y);
+    // monster bodies (same roster as before)
     if (m.type === 'hellhound') {
       g.fillStyle = '#5e1a10'; g.beginPath(); g.ellipse(0, 0, w / 2, h / 2, 0, 0, 7); g.fill();
       g.fillStyle = '#8a2a1a'; g.beginPath(); g.arc(0, -h * 0.25, w * 0.32, 0, 7); g.fill();
       g.fillStyle = '#ff5a2a';
-      g.beginPath(); g.arc(-7, -h * 0.3, 3.5, 0, 7); g.fill();
-      g.beginPath(); g.arc(7, -h * 0.3, 3.5, 0, 7); g.fill();
+      g.beginPath(); g.arc(-6, -h * 0.3, 3, 0, 7); g.fill();
+      g.beginPath(); g.arc(6, -h * 0.3, 3, 0, 7); g.fill();
     } else if (m.type === 'harpy') {
       g.fillStyle = '#7a4aa0'; g.beginPath(); g.ellipse(0, 0, w * 0.36, h * 0.42, 0, 0, 7); g.fill();
       for (const s of [-1, 1]) {
         g.fillStyle = '#b070c0';
-        g.beginPath(); g.ellipse(s * w * 0.34, -4, Math.max(1.5, 11 + Math.sin(t * 8) * 4), 5, s * 0.5, 0, 7); g.fill();
+        g.beginPath(); g.ellipse(s * w * 0.34, -4, Math.max(1.5, 10 + Math.sin(t * 8) * 4), 5, s * 0.5, 0, 7); g.fill();
       }
       g.fillStyle = '#ffd65a';
-      g.beginPath(); g.arc(-6, -5, 2.5, 0, 7); g.fill(); g.beginPath(); g.arc(6, -5, 2.5, 0, 7); g.fill();
+      g.beginPath(); g.arc(-5, -5, 2.5, 0, 7); g.fill(); g.beginPath(); g.arc(5, -5, 2.5, 0, 7); g.fill();
     } else if (m.type === 'empousa') {
       g.fillStyle = '#a03060'; g.beginPath(); g.ellipse(0, 0, w * 0.36, h * 0.45, 0, 0, 7); g.fill();
       g.fillStyle = '#d0508a'; g.beginPath(); g.arc(0, -6, w * 0.22, 0, 7); g.fill();
       g.fillStyle = '#ff4a4a';
-      g.beginPath(); g.arc(-6, -8, 3, 0, 7); g.fill(); g.beginPath(); g.arc(6, -8, 3, 0, 7); g.fill();
+      g.beginPath(); g.arc(-5, -8, 3, 0, 7); g.fill(); g.beginPath(); g.arc(5, -8, 3, 0, 7); g.fill();
     } else if (m.type === 'dracaena') {
       g.fillStyle = '#2f7a3a'; g.beginPath(); g.ellipse(0, 2, w * 0.34, h * 0.4, 0, 0, 7); g.fill();
       g.fillStyle = '#3f9a4a'; g.beginPath(); g.arc(0, -6, w * 0.24, 0, 7); g.fill();
       g.fillStyle = '#ffd65a';
-      g.beginPath(); g.arc(-6, -8, 3, 0, 7); g.fill(); g.beginPath(); g.arc(6, -8, 3, 0, 7); g.fill();
-      g.strokeStyle = '#3f9a4a'; g.lineWidth = 5;
-      g.beginPath();
-      for (let i = 0; i < 4; i++) {
-        const ty = 10 + i * 5, tx = Math.sin(t * 3 + i) * 6;
-        if (i === 0) g.moveTo(tx, ty); else g.lineTo(tx, ty);
-      }
-      g.stroke();
+      g.beginPath(); g.arc(-5, -8, 3, 0, 7); g.fill(); g.beginPath(); g.arc(5, -8, 3, 0, 7); g.fill();
     } else if (m.type === 'fury') {
       g.fillStyle = '#3a1a4a'; g.beginPath(); g.ellipse(0, 0, w * 0.36, h * 0.44, 0, 0, 7); g.fill();
       for (const s of [-1, 1]) {
         g.fillStyle = '#5a2a6a';
-        g.beginPath(); g.ellipse(s * w * 0.36, -2, Math.max(1.5, 13 + Math.sin(t * 9) * 5), 6, s * 0.6, 0, 7); g.fill();
+        g.beginPath(); g.ellipse(s * w * 0.36, -2, Math.max(1.5, 12 + Math.sin(t * 9) * 5), 6, s * 0.6, 0, 7); g.fill();
       }
       g.fillStyle = '#ffb020';
-      g.beginPath(); g.arc(-6, -6, 3, 0, 7); g.fill(); g.beginPath(); g.arc(6, -6, 3, 0, 7); g.fill();
+      g.beginPath(); g.arc(-5, -6, 3, 0, 7); g.fill(); g.beginPath(); g.arc(5, -6, 3, 0, 7); g.fill();
     } else if (m.type === 'cyclops') {
       g.fillStyle = '#a87a2e'; g.beginPath(); g.ellipse(0, 0, w * 0.4, h * 0.45, 0, 0, 7); g.fill();
       g.fillStyle = '#c8953d'; g.beginPath(); g.arc(0, -8, w * 0.28, 0, 7); g.fill();
       g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -8, 5, 0, 7); g.fill();
       g.fillStyle = '#000'; g.beginPath(); g.arc(0, -8, 2.5, 0, 7); g.fill();
-    } else {
+    } else if (m.type === 'minotaur') {
       g.fillStyle = '#4a3016'; g.beginPath(); g.ellipse(0, 0, w * 0.4, h * 0.45, 0, 0, 7); g.fill();
       g.fillStyle = '#5e4422'; g.beginPath(); g.arc(0, -8, w * 0.26, 0, 7); g.fill();
       g.fillStyle = '#c9a24a';
-      g.beginPath(); g.moveTo(-10, -16); g.lineTo(-16, -30); g.lineTo(-5, -18); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(10, -16); g.lineTo(16, -30); g.lineTo(5, -18); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(-9, -16); g.lineTo(-14, -28); g.lineTo(-4, -18); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(9, -16); g.lineTo(14, -28); g.lineTo(4, -18); g.closePath(); g.fill();
       g.fillStyle = '#ff5a2a';
-      g.beginPath(); g.arc(-6, -6, 3, 0, 7); g.fill(); g.beginPath(); g.arc(6, -6, 3, 0, 7); g.fill();
+      g.beginPath(); g.arc(-5, -6, 3, 0, 7); g.fill(); g.beginPath(); g.arc(5, -6, 3, 0, 7); g.fill();
+    } else {
+      // campers: round hero disc with emoji
+      g.fillStyle = isMonster ? '#555' : '#1d4a72';
+      g.beginPath(); g.arc(0, 0, 16, 0, 7); g.fill();
+      g.strokeStyle = '#7fd4ff';
+      g.lineWidth = 2;
+      g.beginPath(); g.arc(0, 0, 16, 0, 7); g.stroke();
+      g.font = '20px system-ui';
+      g.textAlign = 'center';
+      g.fillText(m.emoji, 0, 7);
+      g.textAlign = 'start';
     }
-    if (m.hp > 1) {
-      g.fillStyle = 'rgba(255,255,255,0.85)';
-      for (let i = 0; i < Math.ceil(m.hp); i++) g.fillRect(-w / 2 + 4 + i * 7, -h / 2 - 8, 5, 3);
+    // hp bar
+    if (m.maxHp) {
+      const pct = Math.max(0, m.hp / m.maxHp);
+      g.fillStyle = 'rgba(0,0,0,0.55)';
+      g.fillRect(-w / 2, -h / 2 - 10, w, 4);
+      g.fillStyle = isMonster ? '#ff6b6b' : '#5bd06e';
+      g.fillRect(-w / 2, -h / 2 - 10, w * pct, 4);
     }
     g.restore();
   }
 
-  function endGame(won) {
+  function endGame() {
     if (over) return;
     over = true;
     running = false;
     save.drachmas += runScore;
     persist();
     endEl.style.display = 'block';
-    rankEl.textContent = won
-      ? '🏆 THE BORDER HOLDS! +' + runScore + ' 🪙 — ' + heroC.name + ' is a hero of Olympus!'
-      : '💀 Monsters breached the border — +' + runScore + ' 🪙. Chiron is disappointed.';
-    flavorEl.textContent = won
-      ? 'The Oracle sees another quest in your future…'
-      : '"The gods have noticed," said Mr. D, reaching for a Diet Coke.';
+    rankEl.textContent = '💀 The border fell at wave ' + wave + ' — +' + runScore + ' 🪙!';
+    flavorEl.textContent = '"The gods have noticed," said Mr. D, reaching for a Diet Coke.';
   }
 
-  cv.addEventListener('pointerdown', (e) => {
-    if (!running) return;
-    audio.ensure();
-    const rect = cv.getBoundingClientRect();
-    const x = (e.clientX - rect.left) * (W / rect.width);
-    const y = (e.clientY - rect.top) * (H / rect.height);
-    for (const d of drops) {
-      if (Math.hypot(x - d.x, y - d.y) < 20) {
-        d.life = 0;
-        audio.riptide();
-        for (const m of monsters) hitMonster(m, true);
-        return;
-      }
-    }
-    const radius = heroC.radius;
-    let hit = null;
-    for (const m of monsters) {
-      if (Math.abs(x - m.x) < m.w / 2 + 6 + radius && Math.abs(y - m.y) < m.h / 2 + 6 + radius) { hit = m; break; }
-    }
-    if (hit) hitMonster(hit);
-    else blast(x, y);
-  });
-
   function startRun() {
-    heroC = charById(save.selected);
-    runScore = 0; camp = 3; wave = 0; combo = 1; over = false; betweenWaves = false; pauseTimer = 4;
-    monsters = []; blasts = []; drops = []; spawnQueue = []; waveBannerT = 0; chainFlash = [];
+    runScore = 0; camp = 3; wave = 0; over = false; betweenWaves = false;
+    monsters = []; drops = []; spawnQueue = []; waveBannerT = 0; effects = [];
+    deployCampers();
     scoreEl.textContent = '0';
     hpEl.textContent = '♥♥♥';
-    comboEl.textContent = 'x1';
     endEl.style.display = 'none';
     campEl.style.display = 'none';
     battleEl.style.display = 'block';
@@ -527,7 +608,6 @@ canvas { display: block; margin: 0 auto; border-radius: 16px; cursor: crosshair;
   }
   let last = 0;
 
-  /* boot */
   save = loadSave();
   renderRoster();
   draw();
