@@ -4582,9 +4582,11 @@ SB.Scenes = {
   _transitionTarget: null,
   _pendingMode: '1P', // default to 1P
 
-  switchTo(name) {
+  switchTo(name, keepData) {
+    // keepData preserves score/floorNum/lives across the level transition (stage clear),
+    // which would otherwise be wiped and restart the player on floor 1 forever.
+    if (!keepData) this._data = {};
     this._current = name;
-    this._data = {};
     this._transitionTimer = 0;
     this._transitionTarget = null;
     if (name === 'Playing') this._initPlaying();
@@ -5557,7 +5559,7 @@ SB.Scenes = {
           const p2Lives = d.player2 ? d.player2.lives : 0;
           this._data.score = score;
           this._data._carryLives = [p1Lives, p2Lives];
-          this.switchTo('Playing');
+          this.switchTo('Playing', true); // keep floorNum and score across the level transition
         }
       }
       return;
