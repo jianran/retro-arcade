@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Tic-Tac-Toe</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: radial-gradient(ellipse at 50% 30%, #101a3a 0%, #070b1c 70%); color: #eaf6ff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex;
+  align-items: center; justify-content: center; overflow: hidden; -webkit-user-select: none; user-select: none; }
+#app { text-align: center; }
+h1 { font-size: 42px; letter-spacing: 2px; text-shadow: 0 0 18px rgba(80, 200, 255, 0.8); margin-bottom: 4px; }
+#sub { font-size: 14px; color: #8fb8e8; margin-bottom: 18px; }
+#board { display: grid; grid-template-columns: repeat(3, 110px); grid-template-rows: repeat(3, 110px); gap: 10px;
+  margin: 0 auto 18px; width: max-content; }
+.cell { background: rgba(20, 34, 70, 0.85); border: 2px solid rgba(80, 200, 255, 0.35); border-radius: 14px;
+  display: flex; align-items: center; justify-content: center; font-size: 64px; font-weight: 900; cursor: pointer;
+  transition: background 0.12s, transform 0.12s, box-shadow 0.12s; }
+.cell:hover { background: rgba(30, 50, 100, 0.9); transform: scale(1.03); }
+.cell.x { color: #4fd8ff; text-shadow: 0 0 16px rgba(79, 216, 255, 0.9); }
+.cell.o { color: #ff5fa2; text-shadow: 0 0 16px rgba(255, 95, 162, 0.9); }
+.cell.win { box-shadow: 0 0 22px rgba(255, 214, 90, 0.9); border-color: #ffd65a; animation: pulse 0.7s ease-in-out infinite alternate; }
+@keyframes pulse { from { box-shadow: 0 0 12px rgba(255, 214, 90, 0.7); } to { box-shadow: 0 0 26px rgba(255, 214, 90, 1); } }
+#status { font-size: 19px; font-weight: 700; min-height: 30px; margin-bottom: 14px; }
+#score { font-size: 14px; color: #8fb8e8; margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+.btn { padding: 11px 22px; border: 1px solid rgba(80, 200, 255, 0.4); border-radius: 22px; background: rgba(20, 34, 70, 0.8);
+  color: #eaf6ff; font-size: 15px; font-weight: 700; cursor: pointer; margin: 4px; transition: background 0.12s, transform 0.1s; }
+.btn:hover { background: rgba(30, 50, 100, 0.95); }
+.btn:active { transform: scale(0.96); }
+.btn.primary { border-color: #ffd65a; color: #ffd65a; background: rgba(255, 214, 90, 0.12); }
+#menu { margin-top: 8px; }
+.menu-title { font-size: 16px; color: #8fb8e8; margin-bottom: 10px; }
+.menu-btn { display: block; width: 260px; margin: 8px auto; padding: 13px; font-size: 16px; }
+#game { display: none; }
+.vs-label { font-size: 13px; color: #8fb8e8; margin-bottom: 6px; }
+@media (max-width: 430px) {
+  #board { grid-template-columns: repeat(3, 92px); grid-template-rows: repeat(3, 92px); gap: 8px; }
+  .cell { font-size: 50px; }
+  h1 { font-size: 30px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>NEON TIC-TAC-TOE</h1>
+  <div id="sub">Three in a row wins — versus a friend or the CPU</div>
+
+  <div id="menu">
+    <div class="menu-title">Choose a mode</div>
+    <button class="btn menu-btn" data-mode="2p">👥 2P Hotseat</button>
+    <button class="btn menu-btn" data-mode="easy">🤖 VS CPU — Easy</button>
+    <button class="btn menu-btn" data-mode="hard">🤖 VS CPU — Hard</button>
+  </div>
+
+  <div id="game">
+    <div class="vs-label" id="vsLabel"></div>
+    <div id="board"></div>
+    <div id="status"></div>
+    <div id="score"></div>
+    <button class="btn primary" id="newRound">New round</button>
+    <button class="btn" id="toMenu">Menu</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const LINES = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+    [0, 4, 8], [2, 4, 6],
+  ];
+
+  const $ = (s) => document.querySelector(s);
+  const menu = $('#menu'), game = $('#game'), boardEl = $('#board'), statusEl = $('#status'),
+        scoreEl = $('#score'), vsLabel = $('#vsLabel');
+
+  let mode = '2p';          // '2p' | 'easy' | 'hard'
+  let cells, turn, over, first, score, cpuThinking;
+
+  const EMPTY = 0, X = 1, O = 2;
+  const mark = (v) => (v === X ? 'X' : v === O ? 'O' : '');
+
+  function buildBoard() {
+    boardEl.innerHTML = '';
+    for (let i = 0; i < 9; i++) {
+      const d = document.createElement('div');
+      d.className = 'cell';
+      d.dataset.i = i;
+      boardEl.appendChild(d);
+    }
+  }
+
+  function winner(b) {
+    for (const [a, c, d] of LINES) {
+      if (b[a] && b[a] === b[c] && b[a] === b[d]) return { who: b[a], line: [a, c, d] };
+    }
+    return null;
+  }
+
+  function paint() {
+    for (let i = 0; i < 9; i++) {
+      const el = boardEl.children[i];
+      const v = cells[i];
+      el.className = 'cell' + (v === X ? ' x' : v === O ? ' o' : '');
+      el.textContent = mark(v);
+    }
+    if (over && over.line) for (const i of over.line) boardEl.children[i].classList.add('win');
+  }
+
+  function paintStatus() {
+    if (over) {
+      if (over.who) {
+        const nm = mode === '2p' ? 'Player ' + mark(over.who) : (over.who === X ? 'You' : 'CPU');
+        statusEl.textContent = '🏆 ' + nm + ' wins!';
+      } else {
+        statusEl.textContent = "🤝 It's a draw!";
+      }
+    } else {
+      statusEl.textContent = mode === '2p'
+        ? 'Player ' + mark(turn) + "'s turn"
+        : (turn === X ? 'Your turn' : 'CPU is thinking…');
+    }
+  }
+
+  function paintScore() {
+    scoreEl.textContent = mode === '2p'
+      ? 'Score — X: ' + score.x + '   O: ' + score.o + '   Draws: ' + score.d
+      : 'Score — You: ' + score.x + '   CPU: ' + score.o + '   Draws: ' + score.d;
+  }
+
+  function setOver(res) {
+    over = res;
+    paint();
+    paintStatus();
+    if (over.who === X) score.x++;
+    else if (over.who === O) score.o++;
+    else score.d++;
+    paintScore();
+  }
+
+  function cpuMove() {
+    const empty = cells.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0);
+    if (!empty.length) return;
+    let pick;
+    if (mode === 'hard') {
+      // Minimax — the CPU cannot lose.
+      const mm = (b, who, depth) => {
+        const w = winner(b);
+        if (w) return w.who === O ? 10 - depth : depth - 10;
+        if (empty.every((i) => b[i])) return 0;
+        let best = who === O ? -Infinity : Infinity;
+        for (const i of empty) {
+          if (b[i]) continue;
+          b[i] = who;
+          const s = mm(b, who === O ? X : O, depth + 1);
+          b[i] = 0;
+          best = who === O ? Math.max(best, s) : Math.min(best, s);
+        }
+        return best;
+      };
+      let bestScore = -Infinity, bestMove = empty[0];
+      for (const i of empty) {
+        cells[i] = O;
+        const s = mm(cells, X, 0);
+        cells[i] = 0;
+        if (s > bestScore) { bestScore = s; bestMove = i; }
+      }
+      pick = bestMove;
+    } else {
+      // Easy: block/win when obvious, otherwise mostly random.
+      for (const who of [O, X]) {
+        for (const [a, b, c] of LINES) {
+          const line = [cells[a], cells[b], cells[c]];
+          if (line.filter((v) => v === who).length === 2 && line.includes(0)) {
+            pick = [a, b, c][line.indexOf(0)];
+            break;
+          }
+        }
+        if (pick !== undefined) break;
+      }
+      if (pick === undefined || Math.random() < 0.45) pick = empty[Math.floor(Math.random() * empty.length)];
+    }
+    cells[pick] = O;
+    paint();
+    const res = winner(cells) || (cells.every(Boolean) ? { who: 0, line: null } : null);
+    if (res) setOver(res); else { turn = X; paintStatus(); }
+    cpuThinking = false;
+  }
+
+  function play(i) {
+    if (over || cells[i] || cpuThinking) return;
+    cells[i] = turn;
+    paint();
+    const res = winner(cells) || (cells.every(Boolean) ? { who: 0, line: null } : null);
+    if (res) { setOver(res); return; }
+    if (mode !== '2p' && turn === X) {
+      turn = O;
+      cpuThinking = true;
+      paintStatus();
+      setTimeout(cpuMove, 350 + Math.random() * 350); // let the player see the move land
+    } else {
+      turn = turn === X ? O : X;
+      paintStatus();
+    }
+  }
+
+  function newRound() {
+    cells = Array(9).fill(0);
+    over = null;
+    first = first === X ? O : X; // alternate who starts
+    turn = first;
+    cpuThinking = false;
+    paint();
+    paintStatus();
+    if (mode !== '2p' && turn === O) {
+      cpuThinking = true;
+      setTimeout(cpuMove, 500);
+    }
+  }
+
+  function startMode(m) {
+    mode = m;
+    score = { x: 0, o: 0, d: 0 };
+    vsLabel.textContent = m === '2p' ? 'X and O take turns — click a square'
+      : m === 'easy' ? 'You are X — the CPU makes mistakes' : 'You are X — the CPU plays perfectly';
+    menu.style.display = 'none';
+    game.style.display = 'block';
+    buildBoard();
+    first = O; // newRound flips it, so X starts the first round
+    newRound();
+  }
+
+  boardEl.addEventListener('click', (e) => {
+    const cell = e.target.closest('.cell');
+    if (cell) play(Number(cell.dataset.i));
+  });
+  $('#newRound').addEventListener('click', newRound);
+  $('#toMenu').addEventListener('click', () => {
+    game.style.display = 'none';
+    menu.style.display = 'block';
+  });
+  document.querySelectorAll('.menu-btn').forEach((b) =>
+    b.addEventListener('click', () => startMode(b.dataset.mode)));
+})();
+</script>
+</body>
+</html>
