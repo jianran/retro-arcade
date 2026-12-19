@@ -341,7 +341,7 @@ canvas { display: block; touch-action: none; }
     { id: 'medium',   name: 'Medium',   emoji: '🟡', cost: 10,   count: [3, 6], mult: 2,    sated: 30,  size: 1,    color: 0xf0b866 },
     { id: 'big',      name: 'Big',      emoji: '🍤', cost: 50,   count: [2, 4], mult: 5,    sated: 80,  size: 1.6,  color: 0xff8a3d },
     { id: 'huge',     name: 'Huge',     emoji: '🍖', cost: 1000, count: [1, 2], mult: 100,  sated: 100, size: 2.6,  color: 0xff5a6e },
-    { id: 'mythical', name: 'Mythical', emoji: '🌟', cost: 5000, count: [1, 1], mult: 500,  sated: 100, size: 4,    color: 0xb388ff },
+    { id: "mythical", name: "Mythical", emoji: "🌟", cost: 25000, count: [1, 1], mult: 500,  sated: 100, size: 4,    color: 0xb388ff },
   ];
   const FOOD_BY_ID = new Map(FOOD.map((f) => [f.id, f]));
 
@@ -2267,7 +2267,7 @@ function createUI(state, kv) {
   const tankCount = $('#tankCount'), dexHead = $('#dexHead'), deathCount = $('#deathCount');
   const vipBtn = $('#vipBtn'), vipPanel = $('#vipPanel'), vipList = $('#vipList'), vipSub = $('#vipSub');
   const gameOver = $('#gameOver'), goSub = $('#goSub'), goStart = $('#goStart'), goRestart = $('#goRestart');
-  $('#gameVer').textContent = 'v18'; // version marker — if this is missing, the browser is showing an old copy
+  $('#gameVer').textContent = 'v19'; // version marker — if this is missing, the browser is showing an old copy
 
   // ---- Game over: every fish can die; an empty tank needs a way forward -----------------------
   let gameOverShown = false;
