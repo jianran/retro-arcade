@@ -330,7 +330,7 @@ canvas { display: block; touch-action: none; }
       skin: { top: 0xd89028, mid: 0xe8b048, bot: 0xf4e0a0, head: { color: 0xb07018, k: 0.6, u0: 0.4 }, spots: { color: 0x3868a0, k: 0.5, th0: 0.62, th1: 0.76, kU: 6, kR: 1.5, h0: -0.9, h1: 0.9 } },
       fins: { base: 0xe8b048, tip: 0xf4e0a0, ray: 0xa86818, rim: 0x3868a0 }, eye: 0x20344c },
   ];
-  const CAP = { perSpecies: 5, tank: 40 };
+  const CAP = { perSpecies: 5, tank: 60 };
   const SPECIES_BY_ID = new Map(SPECIES.map((sp) => [sp.id, sp]));
 
   // ---- Food types: each tap drops the selected food, charging its cost per tap ----------------
@@ -2267,7 +2267,7 @@ function createUI(state, kv) {
   const tankCount = $('#tankCount'), dexHead = $('#dexHead'), deathCount = $('#deathCount');
   const vipBtn = $('#vipBtn'), vipPanel = $('#vipPanel'), vipList = $('#vipList'), vipSub = $('#vipSub');
   const gameOver = $('#gameOver'), goSub = $('#goSub'), goStart = $('#goStart'), goRestart = $('#goRestart');
-  $('#gameVer').textContent = 'v17'; // version marker — if this is missing, the browser is showing an old copy
+  $('#gameVer').textContent = 'v18'; // version marker — if this is missing, the browser is showing an old copy
 
   // ---- Game over: every fish can die; an empty tank needs a way forward -----------------------
   let gameOverShown = false;
