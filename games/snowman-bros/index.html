@@ -2690,6 +2690,7 @@ SB.Player = class {
     this.speed = SB.CONFIG.PLAYER_SPEED; this.shotPower = 1; this.shotRange = 1; this.combo = 1;
     SB.Audio.sfxHit();
     if (this.lives <= 0) { this.alive = false; SB.Audio.sfxDeath(); }
+    SB.Scenes.clearEffects(); // a lost life clears the celebration leftovers
     SB.spawnParticles(this.x+this.w/2, this.y+this.h/2, 20, '#ff8888', 100, 0.5, 3);
   }
 
@@ -4731,6 +4732,18 @@ SB.Scenes = {
     if (name === 'Playing') this._initPlaying();
   },
 
+  // Losing a life wipes the lingering celebration effects (money rain, hearts, potions,
+  // shake and sparkles) so the new life starts clean.
+  clearEffects() {
+    const d = this._data;
+    if (d.moneyCards) d.moneyCards.length = 0;
+    if (d.hearts) d.hearts.length = 0;
+    if (d.potions) d.potions.length = 0;
+    d.screenShake = 0;
+    d.violetFlash = 0;
+    SB.Particles.length = 0;
+  },
+
   _initPlaying() {
     const d = this._data;
     if (!d.levelIndex) d.levelIndex = 0;
@@ -6064,7 +6077,7 @@ SB.Scenes = {
     // Version marker — if this is missing, the browser is showing an old copy
     ctx.fillStyle = '#556'; ctx.font = '10px monospace';
     ctx.textAlign = 'right';
-    ctx.fillText('v11', SB.CONFIG.W - 12, SB.CONFIG.H - 8);
+    ctx.fillText('v12', SB.CONFIG.W - 12, SB.CONFIG.H - 8);
     ctx.textAlign = 'start';
   },
 
