@@ -10,17 +10,35 @@ html, body { height: 100%; }
 body { background: radial-gradient(ellipse at 50% 25%, #0d2540 0%, #050d1a 75%); color: #eaf6ff;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex;
   align-items: center; justify-content: center; overflow: hidden; -webkit-user-select: none; user-select: none; }
-#app { text-align: center; width: 100%; max-width: 760px; padding: 0 16px; }
-h1 { font-size: 34px; letter-spacing: 1px; color: #7fd4ff; text-shadow: 0 0 18px rgba(80, 180, 255, 0.7); margin-bottom: 2px; }
-#sub { font-size: 13px; color: #9fc4e8; margin-bottom: 10px; }
-#heroes { display: flex; justify-content: center; gap: 12px; margin-bottom: 10px; }
-.hero { width: 150px; padding: 10px; border: 2px solid rgba(127, 212, 255, 0.3); border-radius: 14px;
-  background: rgba(18, 34, 60, 0.85); cursor: pointer; transition: border 0.12s, transform 0.1s, background 0.12s; }
-.hero:hover { background: rgba(28, 48, 82, 0.95); transform: translateY(-2px); }
-.hero.sel { border-color: #ffd65a; box-shadow: 0 0 16px rgba(255, 214, 90, 0.5); }
-.hero .em { font-size: 30px; }
-.hero .nm { font-weight: 800; margin: 4px 0 2px; }
-.hero .pw { font-size: 11px; color: #9fc4e8; line-height: 1.3; }
+#app { text-align: center; width: 100%; max-width: 780px; padding: 0 16px; }
+h1 { font-size: 32px; letter-spacing: 1px; color: #7fd4ff; text-shadow: 0 0 18px rgba(80, 180, 255, 0.7); margin-bottom: 2px; }
+#sub { font-size: 13px; color: #9fc4e8; margin-bottom: 8px; }
+.btn { padding: 11px 24px; border: 1px solid rgba(127, 212, 255, 0.5); border-radius: 22px; background: rgba(20, 40, 70, 0.85);
+  color: #eaf6ff; font-size: 15px; font-weight: 800; cursor: pointer; margin: 4px; transition: background 0.12s, transform 0.1s; }
+.btn:hover { background: rgba(35, 60, 100, 0.95); }
+.btn:active { transform: scale(0.96); }
+.btn.primary { border-color: #ffd65a; color: #ffd65a; background: rgba(255, 214, 90, 0.12); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+
+/* ---- camp (shop) screen ---- */
+#camp { display: block; }
+#wallet { font-size: 20px; font-weight: 800; color: #ffd65a; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+#roster { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 6px 0 12px; }
+.char { width: 108px; padding: 8px; border: 2px solid rgba(127, 212, 255, 0.25); border-radius: 12px;
+  background: rgba(18, 34, 60, 0.85); cursor: pointer; position: relative; transition: border 0.12s, transform 0.1s; }
+.char:hover { transform: translateY(-2px); }
+.char.owned { border-color: rgba(127, 212, 255, 0.6); }
+.char.sel { border-color: #ffd65a; box-shadow: 0 0 14px rgba(255, 214, 90, 0.5); }
+.char.locked { opacity: 0.4; cursor: default; }
+.char .em { font-size: 26px; }
+.char .nm { font-weight: 800; font-size: 11px; margin: 2px 0; }
+.char .lv { font-size: 11px; font-weight: 700; color: #ffd65a; }
+.char .rt { font-size: 10px; font-weight: 700; }
+.r-common { color: #9fb4c0; } .r-rare { color: #4a9dff; } .r-epic { color: #c05bff; } .r-legendary { color: #ffa62b; }
+#packMsg { min-height: 20px; font-size: 14px; font-weight: 700; margin-top: 6px; }
+
+/* ---- battle screen ---- */
+#battle { display: none; }
 #hud { display: flex; justify-content: center; gap: 26px; font-size: 15px; font-weight: 700; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
 #hud .t { color: #7fa8d0; }
 canvas { display: block; margin: 0 auto; border-radius: 16px; cursor: crosshair;
@@ -28,82 +46,157 @@ canvas { display: block; margin: 0 auto; border-radius: 16px; cursor: crosshair;
 #end { display: none; margin-top: 12px; }
 #rank { font-size: 19px; font-weight: 800; color: #ffd65a; margin-bottom: 4px; }
 #flavor { font-size: 12px; color: #9fc4e8; margin-bottom: 6px; }
-button { padding: 11px 24px; border: 1px solid rgba(127, 212, 255, 0.5); border-radius: 22px; background: rgba(20, 40, 70, 0.85);
-  color: #eaf6ff; font-size: 15px; font-weight: 800; cursor: pointer; }
-button:hover { background: rgba(35, 60, 100, 0.95); }
-#goBtn { margin-top: 12px; }
 </style>
 </head>
 <body>
 <div id="app">
   <h1>🌊 CAMP HALF-BLOOD: BORDER DEFENSE</h1>
-  <div id="sub">A Percy Jackson fan game — pick your demigod and hold the magical border!</div>
-  <div id="heroes">
-    <div class="hero" data-hero="percy">
-      <div class="em">🌊</div><div class="nm">Percy Jackson</div>
-      <div class="pw">Water blasts hit a wider area. Son of Poseidon.</div>
+  <div id="sub">A Percy Jackson fan game — earn drachmas, open packs, collect the campers!</div>
+
+  <div id="camp">
+    <div id="wallet">🪙 0</div>
+    <div id="roster"></div>
+    <button class="btn primary" id="packBtn">🎁 Buy pack — 100 🪙</button>
+    <button class="btn" id="fightBtn">⚔️ Fight at the border!</button>
+    <div id="packMsg"></div>
+  </div>
+
+  <div id="battle">
+    <div id="hud">
+      <span class="t">Drachmas</span><span id="score">0</span>
+      <span class="t">Wave</span><span id="wave">1/6</span>
+      <span class="t">Border</span><span id="hp">♥♥♥</span>
+      <span class="t">Combo</span><span id="combo">x1</span>
     </div>
-    <div class="hero" data-hero="annabeth">
-      <div class="em">🗡️</div><div class="nm">Annabeth Chase</div>
-      <div class="pw">Dagger strikes: combos last longer and score more. Daughter of Athena.</div>
-    </div>
-    <div class="hero" data-hero="thalia">
-      <div class="em">⚡</div><div class="nm">Thalia Grace</div>
-      <div class="pw">Lightning arcs to a nearby monster. Daughter of Zeus.</div>
+    <canvas id="cv" width="720" height="480"></canvas>
+    <div id="end">
+      <div id="rank"></div>
+      <div id="flavor"></div>
+      <button class="btn primary" id="campBtn">🏕 Return to camp</button>
     </div>
   </div>
-  <div id="hud">
-    <span class="t">Drachmas</span><span id="score">0</span>
-    <span class="t">Wave</span><span id="wave">1/6</span>
-    <span class="t">Border</span><span id="hp">♥♥♥</span>
-    <span class="t">Combo</span><span id="combo">x1</span>
-  </div>
-  <canvas id="cv" width="720" height="480"></canvas>
-  <div id="end">
-    <div id="rank"></div>
-    <div id="flavor"></div>
-  </div>
-  <button id="goBtn">Defend the border!</button>
 </div>
 
 <script>
 (function () {
   'use strict';
-  const cv = document.getElementById('cv'), g = cv.getContext('2d');
-  const scoreEl = document.getElementById('score'), waveEl = document.getElementById('wave'),
-        hpEl = document.getElementById('hp'), comboEl = document.getElementById('combo'),
-        endEl = document.getElementById('end'), rankEl = document.getElementById('rank'),
-        flavorEl = document.getElementById('flavor'), goBtn = document.getElementById('goBtn');
+  const $ = (s) => document.querySelector(s);
+  const campEl = $('#camp'), battleEl = $('#battle'), rosterEl = $('#roster'),
+        walletEl = $('#wallet'), packBtn = $('#packBtn'), fightBtn = $('#fightBtn'),
+        packMsg = $('#packMsg'), cv = $('#cv'), g = cv.getContext('2d'),
+        scoreEl = $('#score'), waveEl = $('#wave'), hpEl = $('#hp'), comboEl = $('#combo'),
+        endEl = $('#end'), rankEl = $('#rank'), flavorEl = $('#flavor'), campBtn = $('#campBtn');
   const W = cv.width, H = cv.height, BORDER = H - 62;
 
-  const HEROES = {
-    percy:    { name: 'Percy Jackson', em: '🌊', radius: 12, comboTime: 2, ptsMult: 1, chain: 0 },
-    annabeth: { name: 'Annabeth Chase', em: '🗡️', radius: 0, comboTime: 5, ptsMult: 1.2, chain: 0 },
-    thalia:   { name: 'Thalia Grace', em: '⚡', radius: 0, comboTime: 2, ptsMult: 1, chain: 0.25 },
-  };
-  let hero = 'percy';
+  /* ================= roster & save ================= */
+  const ROSTER = [
+    { id: 'percy',    name: 'Percy Jackson',   emoji: '🌊', rarity: 'common',    dmg: 1,   radius: 12, chain: 0,    comboTime: 2, desc: 'Wide water blasts' },
+    { id: 'annabeth', name: 'Annabeth Chase',  emoji: '🗡️', rarity: 'common',    dmg: 1.5, radius: 0,  chain: 0,    comboTime: 5, desc: 'Long combos, sharp daggers' },
+    { id: 'grover',   name: 'Grover Underwood', emoji: '🐐', rarity: 'common',   dmg: 1,   radius: 0,  chain: 0,    comboTime: 3, slow: true, desc: 'Nature slows the monsters' },
+    { id: 'clarisse', name: 'Clarisse La Rue', emoji: '⚔️', rarity: 'common',    dmg: 2,   radius: 0,  chain: 0,    comboTime: 2, desc: 'Heavy hits' },
+    { id: 'thalia',   name: 'Thalia Grace',    emoji: '⚡', rarity: 'rare',      dmg: 1.2, radius: 0,  chain: 0.3,  comboTime: 2, desc: 'Lightning chains' },
+    { id: 'leo',      name: 'Leo Valdez',      emoji: '🔥', rarity: 'rare',      dmg: 1.4, radius: 6,  chain: 0,    comboTime: 2, desc: 'Fire splash' },
+    { id: 'piper',    name: 'Piper McLean',    emoji: '🎤', rarity: 'rare',      dmg: 1,   radius: 0,  chain: 0,    comboTime: 4, pause: true, desc: 'Charmspeak: monsters freeze' },
+    { id: 'frank',    name: 'Frank Zhang',     emoji: '🐻', rarity: 'rare',      dmg: 1.8, radius: 0,  chain: 0,    comboTime: 2, desc: 'Shapeshifter strength' },
+    { id: 'nico',     name: 'Nico di Angelo',  emoji: '💀', rarity: 'epic',      dmg: 1.5, radius: 0,  chain: 0.5,  comboTime: 3, desc: 'Shadow chains' },
+    { id: 'hazel',    name: 'Hazel Levesque',  emoji: '💎', rarity: 'epic',      dmg: 2,   radius: 10, chain: 0,    comboTime: 3, desc: 'Gemstone barrage' },
+    { id: 'will',     name: 'Will Solace',     emoji: '☀️', rarity: 'epic',      dmg: 1.2, radius: 0,  chain: 0,    comboTime: 2, heal: true, desc: 'Heals the border each wave' },
+    { id: 'jason',    name: 'Jason Grace',     emoji: '🌪️', rarity: 'legendary', dmg: 2.5, radius: 14, chain: 0.35, comboTime: 3, desc: 'Storm and lightning' },
+  ];
+  const PACK_COST = 100;
+  const PACK_ODDS = { common: 55, rare: 30, epic: 12, legendary: 3 };
+  const SAVE_KEY = 'pjo-save-v1';
 
+  let save = null;
+  function defaultSave() {
+    return { drachmas: 0, chars: { percy: 1 }, selected: 'percy' };
+  }
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      const s = raw ? JSON.parse(raw) : null;
+      if (s && typeof s.drachmas === 'number' && s.chars && s.chars.percy) {
+        if (typeof s.selected !== 'string' || !s.chars[s.selected]) s.selected = 'percy';
+        return s;
+      }
+    } catch (e) {}
+    return defaultSave();
+  }
+  function persist() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+  }
+
+  const charById = (id) => ROSTER.find((c) => c.id === id);
+  const lvlOf = (id) => save.chars[id] || 0;
+  // Damage scales with level: +50% per level.
+  const dmgOf = (c) => c.dmg * (1 + 0.5 * ((lvlOf(c.id) || 1) - 1));
+
+  /* ================= camp screen ================= */
+  function renderRoster() {
+    rosterEl.innerHTML = '';
+    for (const c of ROSTER) {
+      const lv = lvlOf(c.id);
+      const owned = lv > 0;
+      const el = document.createElement('div');
+      el.className = 'char' + (owned ? ' owned' : ' locked') + (save.selected === c.id ? ' sel' : '');
+      el.innerHTML = '<div class="em">' + c.emoji + '</div>' +
+        '<div class="nm">' + c.name + '</div>' +
+        '<div class="lv">' + (owned ? 'Lv ' + lv : '???') + '</div>' +
+        '<div class="rt r-' + c.rarity + '">' + (owned ? c.rarity.toUpperCase() + ' · ' + c.desc : 'Not owned') + '</div>';
+      el.addEventListener('click', () => {
+        if (!owned) return;
+        save.selected = c.id;
+        persist();
+        renderRoster();
+      });
+      rosterEl.appendChild(el);
+    }
+    walletEl.textContent = '🪙 ' + save.drachmas;
+    packBtn.disabled = save.drachmas < PACK_COST;
+  }
+
+  function buyPack() {
+    if (save.drachmas < PACK_COST) return;
+    save.drachmas -= PACK_COST;
+    // roll rarity
+    const roll = Math.random() * 100;
+    let rarity = 'common', acc = 0;
+    for (const [r, p] of Object.entries(PACK_ODDS)) { acc += p; if (roll < acc) { rarity = r; break; } }
+    const pool = ROSTER.filter((c) => c.rarity === rarity);
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const ownedBefore = lvlOf(pick.id);
+    save.chars[pick.id] = (save.chars[pick.id] || 0) + 1;
+    persist();
+    packMsg.textContent = ownedBefore
+      ? pick.emoji + ' Duplicate! ' + pick.name + ' leveled up to Lv ' + save.chars[pick.id] + '!'
+      : pick.emoji + ' NEW: ' + pick.name + ' (' + rarity + ')!';
+    packMsg.className = '';
+    renderRoster();
+  }
+
+  /* ================= battle ================= */
   const TYPES = {
-    hellhound: { name: 'Hellhound',   hp: 1,  speed: 64, w: 44, h: 34, pts: 5,   color: '#8a2a1a' },
-    harpy:     { name: 'Harpy',       hp: 1,  speed: 92, w: 40, h: 34, pts: 8,   color: '#b070c0' },
-    empousa:   { name: 'Empousa',     hp: 2,  speed: 55, w: 42, h: 40, pts: 15,  color: '#d0508a' },
-    dracaena:  { name: 'Dracaena',    hp: 2,  speed: 50, w: 44, h: 44, pts: 18,  color: '#3f9a4a' },
-    fury:      { name: 'Fury',        hp: 3,  speed: 70, w: 46, h: 42, pts: 25,  color: '#5a2a6a' },
-    cyclops:   { name: 'Cyclops',     hp: 3,  speed: 38, w: 54, h: 52, pts: 30,  color: '#c8953d' },
-    minotaur:  { name: 'Minotaur',    hp: 16, speed: 30, w: 64, h: 62, pts: 250, color: '#5e4422' },
+    hellhound: { name: 'Hellhound', hp: 1,  speed: 64, w: 44, h: 34, pts: 5,  color: '#8a2a1a' },
+    harpy:     { name: 'Harpy',     hp: 1,  speed: 92, w: 40, h: 34, pts: 8,  color: '#b070c0' },
+    empousa:   { name: 'Empousa',   hp: 2,  speed: 55, w: 42, h: 40, pts: 15, color: '#d0508a' },
+    dracaena:  { name: 'Dracaena',  hp: 2,  speed: 50, w: 44, h: 44, pts: 18, color: '#3f9a4a' },
+    fury:      { name: 'Fury',      hp: 3,  speed: 70, w: 46, h: 42, pts: 25, color: '#5a2a6a' },
+    cyclops:   { name: 'Cyclops',   hp: 3,  speed: 38, w: 54, h: 52, pts: 30, color: '#c8953d' },
+    minotaur:  { name: 'Minotaur',  hp: 16, speed: 30, w: 64, h: 62, pts: 250, color: '#5e4422' },
   };
   const WAVE_NAMES = {
     1: 'WAVE 1 — HELLHOUNDS AT THE BORDER',
     2: 'WAVE 2 — HARPIES ON THE WING',
     3: 'WAVE 3 — EMPOUSAI, SERVANTS OF HECATE',
     4: 'WAVE 4 — DRACAENAE, THE SNAKE WOMEN',
-    5: 'WAVE 5 — ALECTO’S FURIES',
+    5: 'WAVE 5 — ALECTO\u2019S FURIES',
     6: 'WAVE 6 — THE MINOTAUR',
   };
 
-  let running = false, score = 0, camp = 3, wave = 0, combo = 1, comboTimer = 0;
+  let running = false, runScore = 0, camp = 3, wave = 0, combo = 1, comboTimer = 0;
   let monsters = [], blasts = [], drops = [], spawnQueue = [], spawnTimer = 0, waveBanner = '', waveBannerT = 0;
-  let over = false, betweenWaves = false, chainFlash = [];
+  let over = false, betweenWaves = false, chainFlash = [], pauseTimer = 0;
+  let heroC = null; // the selected character for this run
 
   const audio = (() => {
     let ctx = null;
@@ -125,6 +218,7 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
       kill() { beep(500, 900, 0.1, 'triangle', 0.07); },
       hurt() { beep(180, 90, 0.25, 'square', 0.06); },
       riptide() { beep(880, 1320, 0.25, 'sawtooth', 0.07); },
+      pack() { beep(523, 523, 0.09, 'sine', 0.06); beep(659, 659, 0.09, 'sine', 0.06); beep(784, 784, 0.14, 'sine', 0.06); },
       waveStart() { beep(440, 440, 0.1, 'square', 0.04); beep(660, 660, 0.12, 'square', 0.04); },
     };
   })();
@@ -146,6 +240,7 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
     betweenWaves = false;
     wave++;
     waveEl.textContent = wave + '/6';
+    if (heroC.heal) camp = Math.min(3, camp + 1), hpEl.textContent = '♥'.repeat(camp);
     spawnQueue = makeWave(wave);
     spawnTimer = 0;
     waveBanner = WAVE_NAMES[wave] || ('WAVE ' + wave);
@@ -155,10 +250,9 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
 
   function spawn(t) {
     const lane = 0.1 + Math.random() * 0.8;
-    const m = Object.assign({}, TYPES[t.type], {
+    monsters.push(Object.assign({}, TYPES[t.type], {
       x: 40 + lane * (W - 80), y: -50, hp: TYPES[t.type].hp, zig: Math.random() * 7,
-    });
-    monsters.push(m);
+    }));
   }
 
   function blast(x, y, color) {
@@ -166,23 +260,18 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
   }
 
   function hitMonster(m, viaChain) {
-    m.hp--;
+    m.hp -= dmgOf(heroC);
     audio.hit();
     blast(m.x, m.y, viaChain ? 'rgba(255,240,150,1)' : undefined);
     if (m.hp <= 0) {
       m.dead = true;
-      const h = HEROES[hero];
-      score += Math.round(m.pts * combo * h.ptsMult);
-      if (!viaChain) { combo = Math.min(combo + 1, 5); comboTimer = h.comboTime; }
-      scoreEl.textContent = score;
+      runScore += Math.round(m.pts * combo);
+      if (!viaChain) { combo = Math.min(combo + 1, 5); comboTimer = heroC.comboTime; }
+      scoreEl.textContent = runScore;
       comboEl.textContent = 'x' + combo;
       audio.kill();
-      // Riptide drop — Percy's sword, one blast to all monsters
-      if (Math.random() < 0.08 && !drops.length) {
-        drops.push({ x: m.x, y: m.y, life: 6, vy: 40 });
-      }
-      // Thalia's lightning chains
-      if (h.chain > 0 && Math.random() < h.chain) {
+      if (Math.random() < 0.08 && !drops.length) drops.push({ x: m.x, y: m.y, life: 6, vy: 40 });
+      if (heroC.chain > 0 && Math.random() < heroC.chain) {
         let nearest = null, best = 9999;
         for (const o of monsters) {
           if (o.dead) continue;
@@ -199,6 +288,15 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
 
   function tick(dt) {
     if (waveBannerT > 0) waveBannerT -= dt;
+    // Piper's charmspeak: periodic freeze
+    if (heroC.pause) {
+      pauseTimer -= dt;
+      if (pauseTimer <= 0) {
+        pauseTimer = 8;
+        for (const m of monsters) m.frozen = 0.8;
+      }
+    }
+    for (const m of monsters) if (m.frozen) m.frozen -= dt;
     if (spawnQueue.length) {
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
@@ -208,7 +306,8 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
       }
     }
     for (const m of monsters) {
-      m.y += m.speed * dt;
+      if (m.frozen > 0) continue;
+      m.y += m.speed * (heroC.slow ? 0.85 : 1) * dt;
       m.x += Math.sin((m.y / 60) * (m.zig || 1)) * 26 * dt;
       if (m.y >= BORDER && !m.dead) {
         m.dead = true;
@@ -220,7 +319,6 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
       }
     }
     monsters = monsters.filter((m) => !m.dead);
-    // Riptide drops
     for (const d of drops) { d.y += d.vy * dt; d.life -= dt; }
     drops = drops.filter((d) => d.life > 0 && d.y < BORDER);
     if (!monsters.length && !spawnQueue.length && wave > 0 && !over && !betweenWaves) {
@@ -239,12 +337,11 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
     g.clearRect(0, 0, W, H);
     g.fillStyle = '#16324f';
     g.fillRect(0, 0, W, BORDER + 4);
-    // magical border + camp grounds
     g.fillStyle = '#f08c2a';
     g.fillRect(0, BORDER, W, 6);
     g.fillStyle = '#7a4a12';
     g.fillRect(0, BORDER + 6, W, H - BORDER - 6);
-    // Thalia's pine tree — the camp's old protection
+    // Thalia's pine tree
     g.fillStyle = '#5e3a1a';
     g.fillRect(W / 2 - 3, BORDER - 58, 6, 58);
     g.fillStyle = '#2f9e57';
@@ -256,8 +353,7 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
     }
     for (const m of monsters) drawMonster(m);
     for (const d of drops) {
-      const a = 0.6 + Math.sin(Date.now() / 90) * 0.4;
-      g.fillStyle = 'rgba(140, 220, 255, ' + (0.4 + a * 0.3) + ')';
+      g.fillStyle = 'rgba(140, 220, 255, 0.6)';
       g.beginPath(); g.arc(d.x, d.y, 14, 0, 7); g.fill();
       g.strokeStyle = 'rgba(255,255,255,0.9)';
       g.lineWidth = 2;
@@ -319,7 +415,6 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
       g.fillStyle = '#ff4a4a';
       g.beginPath(); g.arc(-6, -8, 3, 0, 7); g.fill(); g.beginPath(); g.arc(6, -8, 3, 0, 7); g.fill();
     } else if (m.type === 'dracaena') {
-      // snake woman: green torso + slithering tail
       g.fillStyle = '#2f7a3a'; g.beginPath(); g.ellipse(0, 2, w * 0.34, h * 0.4, 0, 0, 7); g.fill();
       g.fillStyle = '#3f9a4a'; g.beginPath(); g.arc(0, -6, w * 0.24, 0, 7); g.fill();
       g.fillStyle = '#ffd65a';
@@ -332,7 +427,6 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
       }
       g.stroke();
     } else if (m.type === 'fury') {
-      // leathery bat wings + dark robes
       g.fillStyle = '#3a1a4a'; g.beginPath(); g.ellipse(0, 0, w * 0.36, h * 0.44, 0, 0, 7); g.fill();
       for (const s of [-1, 1]) {
         g.fillStyle = '#5a2a6a';
@@ -345,7 +439,7 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
       g.fillStyle = '#c8953d'; g.beginPath(); g.arc(0, -8, w * 0.28, 0, 7); g.fill();
       g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -8, 5, 0, 7); g.fill();
       g.fillStyle = '#000'; g.beginPath(); g.arc(0, -8, 2.5, 0, 7); g.fill();
-    } else { // minotaur
+    } else {
       g.fillStyle = '#4a3016'; g.beginPath(); g.ellipse(0, 0, w * 0.4, h * 0.45, 0, 0, 7); g.fill();
       g.fillStyle = '#5e4422'; g.beginPath(); g.arc(0, -8, w * 0.26, 0, 7); g.fill();
       g.fillStyle = '#c9a24a';
@@ -356,7 +450,7 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
     }
     if (m.hp > 1) {
       g.fillStyle = 'rgba(255,255,255,0.85)';
-      for (let i = 0; i < m.hp; i++) g.fillRect(-w / 2 + 4 + i * 7, -h / 2 - 8, 5, 3);
+      for (let i = 0; i < Math.ceil(m.hp); i++) g.fillRect(-w / 2 + 4 + i * 7, -h / 2 - 8, 5, 3);
     }
     g.restore();
   }
@@ -365,12 +459,12 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
     if (over) return;
     over = true;
     running = false;
+    save.drachmas += runScore;
+    persist();
     endEl.style.display = 'block';
-    goBtn.textContent = 'Play again';
-    const h = HEROES[hero];
     rankEl.textContent = won
-      ? '🏆 THE BORDER HOLDS! ' + score + ' drachmas — ' + h.name + ' is a hero of Olympus!'
-      : '💀 Monsters breached the border — ' + score + ' drachmas. Chiron is disappointed.';
+      ? '🏆 THE BORDER HOLDS! +' + runScore + ' 🪙 — ' + heroC.name + ' is a hero of Olympus!'
+      : '💀 Monsters breached the border — +' + runScore + ' 🪙. Chiron is disappointed.';
     flavorEl.textContent = won
       ? 'The Oracle sees another quest in your future…'
       : '"The gods have noticed," said Mr. D, reaching for a Diet Coke.';
@@ -382,7 +476,6 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
     const rect = cv.getBoundingClientRect();
     const x = (e.clientX - rect.left) * (W / rect.width);
     const y = (e.clientY - rect.top) * (H / rect.height);
-    // Riptide first — it outranks everything
     for (const d of drops) {
       if (Math.hypot(x - d.x, y - d.y) < 20) {
         d.life = 0;
@@ -391,7 +484,7 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
         return;
       }
     }
-    const radius = HEROES[hero].radius;
+    const radius = heroC.radius;
     let hit = null;
     for (const m of monsters) {
       if (Math.abs(x - m.x) < m.w / 2 + 6 + radius && Math.abs(y - m.y) < m.h / 2 + 6 + radius) { hit = m; break; }
@@ -400,26 +493,28 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
     else blast(x, y);
   });
 
-  goBtn.addEventListener('click', () => {
-    score = 0; camp = 3; wave = 0; combo = 1; over = false; betweenWaves = false;
+  function startRun() {
+    heroC = charById(save.selected);
+    runScore = 0; camp = 3; wave = 0; combo = 1; over = false; betweenWaves = false; pauseTimer = 4;
     monsters = []; blasts = []; drops = []; spawnQueue = []; waveBannerT = 0; chainFlash = [];
     scoreEl.textContent = '0';
     hpEl.textContent = '♥♥♥';
     comboEl.textContent = 'x1';
     endEl.style.display = 'none';
+    campEl.style.display = 'none';
+    battleEl.style.display = 'block';
     running = true;
     audio.ensure();
     startWave();
-  });
+  }
 
-  document.querySelectorAll('.hero').forEach((el) => {
-    el.addEventListener('click', () => {
-      hero = el.dataset.hero;
-      document.querySelectorAll('.hero').forEach((h2) => h2.classList.toggle('sel', h2 === el));
-      audio.ensure();
-    });
+  packBtn.addEventListener('click', () => { audio.ensure(); audio.pack(); buyPack(); });
+  fightBtn.addEventListener('click', startRun);
+  campBtn.addEventListener('click', () => {
+    battleEl.style.display = 'none';
+    campEl.style.display = 'block';
+    renderRoster();
   });
-  document.querySelector('.hero[data-hero="percy"]').classList.add('sel');
 
   function loop(now) {
     requestAnimationFrame(loop);
@@ -431,6 +526,10 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
     draw();
   }
   let last = 0;
+
+  /* boot */
+  save = loadSave();
+  renderRoster();
   draw();
   requestAnimationFrame(loop);
 })();
