@@ -56,6 +56,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     <div id="roster"></div>
     <button class="btn primary" id="packBtn">🎁 Buy pack — 100 🪙</button>
     <button class="btn" id="fightBtn">⚔️ Fight at the border!</button>
+    <button class="btn" id="resetBtn">🗑️ Reset save</button>
     <div id="packMsg"></div>
   </div>
 
@@ -619,6 +620,15 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       focusMonster = hit;
       burst(hit.x, hit.y, 'rgba(255,214,90,1)');
       audio.riptide();
+    }
+  });
+
+  $('#resetBtn').addEventListener('click', () => {
+    if (window.confirm('Reset your save? You will lose all drachmas and campers and start over with Percy.')) {
+      save = defaultSave();
+      persist();
+      packMsg.textContent = '🗑️ Save reset — back to Percy Lv 1. A new prophecy awaits.';
+      renderRoster();
     }
   });
 
