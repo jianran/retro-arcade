@@ -756,6 +756,8 @@ canvas { display: block; touch-action: none; }
   const LV_PELLETS = 10;         // pellets eaten per level
   const LV_INCOME_BONUS = 0.15;  // +15% income and bite per level
   const LV_SPEED_BONUS = 0.02;   // +2% swim speed per level
+  const LV_GROWTH = 0.04;        // +4% body size per level
+  const LV_GROWTH_CAP = 1.5;     // growth caps at 1.5x base size
 
   const clampSated = (s) => (Number.isFinite(s) ? Math.min(SATED.max, Math.max(0, s)) : 0);
   const incomeMult = (sated) => 0.25 + 0.75 * clampSated(sated) / SATED.max;
@@ -1082,7 +1084,7 @@ canvas { display: block; touch-action: none; }
   window.Game = {
     BOUNDS, SPECIES, SPECIES_BY_ID, CAP, FOOD, FOOD_BY_ID, SATED, AWAY_CAP, PELLET_MAX, OVERFEED_MAX, STARVE_WARN, STARVE_LIMIT,
     VIP_COST, VIP_DURATION, startVip, endVip, DEATH_LIMIT, DEATH_PENALTY,
-    LV_PELLETS, LV_INCOME_BONUS, fishLevel, fishMult,
+    LV_PELLETS, LV_INCOME_BONUS, fishLevel, fishMult, LV_GROWTH, LV_GROWTH_CAP,
     RARITY_ORDER, PACK_TIERS, packTierFor, drawPack, canPack, sellFish,
     createState, ownedCount,
     incomeMult, incomePerSec, tickIncome, tickFish, awayIntegral, applyAway,
@@ -1916,7 +1918,9 @@ gl_FragColor.rgb *= 0.86 + 0.14 * sin( vFishWorld.x * 2.2 + uCaustic * 1.7 ) * c
       ud.u.uPhase.value = f.phase % TAU;
       ud.u.uAmp.value = 0.4 + 0.6 * f.sated / 100; // sluggish when hungry
       ud.u.uCaustic.value = f.phase * 0.35; // drifting caustic light on the scales
-      g.scale.setScalar(1 + 0.12 * Math.min(1, (f.stuffed || 0) / 100)); // bulges as it overfeeds
+      // Fish grow as they level (+4%/level, capped at 1.5x) and bulge as they overfeed.
+      ud.lvScale = Math.min(Game.LV_GROWTH_CAP, 1 + Game.LV_GROWTH * (Game.fishLevel(f) - 1));
+      g.scale.setScalar(ud.lvScale * (1 + 0.12 * Math.min(1, (f.stuffed || 0) / 100)));
     }
     for (const [id, g] of groups) {
       if (!alive.has(id)) { scene.remove(g); groups.delete(id); }
@@ -2017,7 +2021,8 @@ gl_FragColor.rgb *= 0.86 + 0.14 * sin( vFishWorld.x * 2.2 + uCaustic * 1.7 ) * c
     const g = groups.get(selectedId);
     ring.position.copy(g.position);
     const e = Game.fishExtent(selectedId.split('#')[0]);
-    const r = Math.max(e.reach, e.up, e.down) * 1.25;
+    const grow = groups.get(selectedId).userData.lvScale || 1;
+    const r = Math.max(e.reach, e.up, e.down) * 1.25 * grow;
     ring.scale.setScalar(r * (1 + 0.06 * Math.sin(t * 5)));
     ring.quaternion.copy(camera.quaternion);
   }
