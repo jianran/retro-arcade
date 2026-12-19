@@ -6656,6 +6656,15 @@ SB.Game = {
     };
     window.addEventListener('click', startTitleMusic);
     window.addEventListener('keydown', startTitleMusic);
+    // A click or tap also counts as Enter, so the game can be started (title) and retried
+    // (game over) with a mouse or finger — including inside the arcade hub iframe, where
+    // keyboard focus sometimes never reaches the game.
+    const clickToEnter = () => {
+      SB.Input._keys['Enter'] = true;
+      setTimeout(() => { SB.Input._keys['Enter'] = false; }, 120);
+    };
+    window.addEventListener('click', clickToEnter);
+    window.addEventListener('touchend', clickToEnter);
     this._lastTime = performance.now();
     requestAnimationFrame(t => this._loop(t));
   },
