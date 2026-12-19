@@ -172,8 +172,9 @@ canvas { display: block; touch-action: none; }
 (function () {
   'use strict';
 
-  // Tank bounds, pinned for sim and render: water surface y=0, floor y=-6.
-  const BOUNDS = { xMin: -12, xMax: 12, yMin: -6, yMax: 0, zMin: -7, zMax: 7 };
+  // Tank bounds, pinned for sim and render: water surface y=0, floor y=-6. The box is much
+  // wider than the old glass tank now that the whole screen is the aquarium.
+  const BOUNDS = { xMin: -25, xMax: 25, yMin: -6, yMax: 0, zMin: -16, zMax: 16 };
   const FULL = 100; // satedness ceiling
 
   // ---- Economy: species ladder (rarity tiers drive the mystery-pack odds) --------------------
@@ -1177,7 +1178,8 @@ function buildSand(THREE, scene, rng) {
 
 function buildPlants(THREE, scene, rng) {
   const shades = [0x2f9e57, 0x3fb86a, 0x23824a];
-  const spots = [[-10, -5.2], [-6.8, -6], [-1.5, -6.2], [4.5, -5.6], [9.5, -4.8], [10.8, 3.2]];
+  const spots = [[-10, -5.2], [-6.8, -6], [-1.5, -6.2], [4.5, -5.6], [9.5, -4.8], [10.8, 3.2],
+                 [-22, -14], [18, -18], [-16, 16], [24, 10], [-28, 2], [14, 20]];
   const stacks = [];
   for (const [x, z] of spots) {
     const root = new THREE.Group();
@@ -1216,7 +1218,8 @@ function buildPlants(THREE, scene, rng) {
 }
 
 function buildRocks(THREE, scene, rng) {
-  const spots = [[-8, -2.5], [-3.5, -5], [2.5, -3.2], [7.5, -4.4], [9.8, 1.5]];
+  const spots = [[-8, -2.5], [-3.5, -5], [2.5, -3.2], [7.5, -4.4], [9.8, 1.5],
+                 [-20, -12], [16, -15], [-14, 14], [22, 8], [-26, -4], [12, 18]];
   for (const [x, z] of spots) {
     const r = 0.5 + rng() * 0.6;
     const rock = new THREE.Mesh(
@@ -1247,7 +1250,7 @@ function bubbleSprite(THREE) {
 }
 
 function buildBubbles(THREE, scene, rng) {
-  const columns = [[-8.5, -4.5], [6.8, -5.2], [-1, 4.2]];
+  const columns = [[-8.5, -4.5], [6.8, -5.2], [-1, 4.2], [-24, -12], [20, -16], [-18, 14], [26, 8]];
   const N = 120;
   const base = new Float32Array(N * 2); // each bubble's column x/z
   const phase = new Float32Array(N);
@@ -2253,7 +2256,7 @@ function createUI(state, kv) {
   const tankCount = $('#tankCount'), dexHead = $('#dexHead'), deathCount = $('#deathCount');
   const vipBtn = $('#vipBtn'), vipPanel = $('#vipPanel'), vipList = $('#vipList'), vipSub = $('#vipSub');
   const gameOver = $('#gameOver'), goSub = $('#goSub'), goStart = $('#goStart'), goRestart = $('#goRestart');
-  $('#gameVer').textContent = 'v14'; // version marker — if this is missing, the browser is showing an old copy
+  $('#gameVer').textContent = 'v15'; // version marker — if this is missing, the browser is showing an old copy
 
   // ---- Game over: every fish can die; an empty tank needs a way forward -----------------------
   let gameOverShown = false;
