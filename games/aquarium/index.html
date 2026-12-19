@@ -1126,7 +1126,7 @@ function mulberry32(seed) {
 // Camera distance at which the 24-wide tank fits the viewport width (never closer than 22).
 function fitDistance(aspect) {
   const tanHalfFov = Math.tan((55 / 2) * Math.PI / 180);
-  return Math.min(40, Math.max(22, 13.5 / (tanHalfFov * aspect)));
+  return Math.min(40, Math.max(18, 13.5 / (tanHalfFov * aspect)));
 }
 
 // ---- Scene builders: each adds to the scene and may return { update(t, dt) } ----------------
@@ -1138,30 +1138,14 @@ function buildLights(THREE, scene) {
   scene.add(sun);
 }
 
+// The whole screen is the fish tank now: no glass box or edge lines — just open water everywhere.
+// The sim's tank bounds still govern the fish; only the box visuals are gone.
 function buildGlass(THREE, scene) {
-  const geo = new THREE.BoxGeometry(24.8, 6.6, 14.8); // tank bounds + 0.4 walls, rim just above the water
-  const glass = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({
-    color: 0xaadfff, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false, shininess: 120,
-  }));
-  glass.position.y = -3;
-  scene.add(glass);
-  const edges = new THREE.LineSegments(
-    new THREE.EdgesGeometry(geo),
-    new THREE.LineBasicMaterial({ color: 0x9be7f2, transparent: true, opacity: 0.55 }),
-  );
-  edges.position.y = -3;
-  scene.add(edges);
-  // A faint wash inside the glass so the tank reads as a body of water, not just an outline.
-  const body = new THREE.Mesh(
-    new THREE.BoxGeometry(24, 5.9, 14),
-    new THREE.MeshBasicMaterial({ color: 0x2f9fc4, transparent: true, opacity: 0.14, depthWrite: false }),
-  );
-  body.position.y = -3.07;
-  scene.add(body);
+  // Intentionally empty: the world itself is the aquarium.
 }
 
 function buildWater(THREE, scene) {
-  const geo = new THREE.PlaneGeometry(24, 14, 48, 24);
+  const geo = new THREE.PlaneGeometry(90, 60, 48, 24); // the surface spans the whole view
   geo.rotateX(-Math.PI / 2); // lie flat so vertex y is "up"
   const pos = geo.attributes.position;
   scene.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
@@ -1180,7 +1164,7 @@ function buildWater(THREE, scene) {
 }
 
 function buildSand(THREE, scene, rng) {
-  const geo = new THREE.PlaneGeometry(24, 14, 32, 20);
+  const geo = new THREE.PlaneGeometry(90, 60, 32, 20); // the floor fills the whole screen
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -2269,7 +2253,7 @@ function createUI(state, kv) {
   const tankCount = $('#tankCount'), dexHead = $('#dexHead'), deathCount = $('#deathCount');
   const vipBtn = $('#vipBtn'), vipPanel = $('#vipPanel'), vipList = $('#vipList'), vipSub = $('#vipSub');
   const gameOver = $('#gameOver'), goSub = $('#goSub'), goStart = $('#goStart'), goRestart = $('#goRestart');
-  $('#gameVer').textContent = 'v13'; // version marker — if this is missing, the browser is showing an old copy
+  $('#gameVer').textContent = 'v14'; // version marker — if this is missing, the browser is showing an old copy
 
   // ---- Game over: every fish can die; an empty tank needs a way forward -----------------------
   let gameOverShown = false;
@@ -2850,7 +2834,7 @@ function boot(THREE, OrbitControls, mergeGeometries, RoomEnvironment) {
   renderer.setClearColor(WATER);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(WATER, 0.016);
+  scene.fog = new THREE.FogExp2(WATER, 0.012);
 
   // An environment map gives the PBR fish, fins and water surface soft studio reflections.
   if (RoomEnvironment) {
