@@ -40,6 +40,7 @@ h1 { font-size: 32px; letter-spacing: 1px; color: #7fd4ff; text-shadow: 0 0 18px
 #hud .t { color: #7fa8d0; }
 canvas { display: block; margin: 0 auto; border-radius: 16px;
   border: 2px solid rgba(127, 212, 255, 0.35); background: linear-gradient(#0d2540, #123a5e); }
+#hint { font-size: 12px; color: #7fa8d0; margin-top: 6px; }
 #end { display: none; margin-top: 12px; }
 #rank { font-size: 19px; font-weight: 800; color: #ffd65a; margin-bottom: 4px; }
 #flavor { font-size: 12px; color: #9fc4e8; margin-bottom: 6px; }
@@ -66,6 +67,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       <span class="t">Campers</span><span id="alive">0</span>
     </div>
     <canvas id="cv" width="720" height="480"></canvas>
+    <div id="hint">💡 Click a monster to rally all your campers on it!</div>
     <div id="end">
       <div id="rank"></div>
       <div id="flavor"></div>
@@ -178,6 +180,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   let running = false, runScore = 0, camp = 3, wave = 0;
   let monsters = [], campers = [], drops = [], spawnQueue = [], spawnTimer = 0, waveBanner = '', waveBannerT = 0;
   let over = false, betweenWaves = false, effects = [];
+  let focusMonster = null; // click a monster to rally every camper on it
 
   const audio = (() => {
     let ctx = null;
@@ -358,11 +361,14 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     for (const u of campers) {
       if (u.dead) continue;
       u.atkCd -= dt;
-      // march upward toward the nearest monster, attack within range
-      let target = null, best = 9999;
-      for (const m of monsters) {
-        const d = Math.hypot(m.x - u.x, m.y - u.y);
-        if (d < best) { best = d; target = m; }
+      // rally: everyone fights the clicked monster until it dies
+      let target = focusMonster && !focusMonster.dead ? focusMonster : null;
+      let best = target ? Math.hypot(target.x - u.x, target.y - u.y) : 9999;
+      if (!target) {
+        for (const m of monsters) {
+          const d = Math.hypot(m.x - u.x, m.y - u.y);
+          if (d < best) { best = d; target = m; }
+        }
       }
       if (target) {
         if (best > u.range) {
@@ -472,6 +478,12 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       g.fillText('RIPTIDE!', d.x, d.y - 16);
       g.textAlign = 'start';
     }
+    if (focusMonster && !focusMonster.dead) {
+      const pr = 24 + Math.sin(Date.now() / 120) * 4;
+      g.strokeStyle = 'rgba(255, 214, 90, 0.95)';
+      g.lineWidth = 2.5;
+      g.beginPath(); g.arc(focusMonster.x, focusMonster.y, pr, 0, 7); g.stroke();
+    }
     for (const e of effects) {
       const a = e.life / e.maxLife;
       g.strokeStyle = e.color;
@@ -579,6 +591,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   function startRun() {
     runScore = 0; camp = 3; wave = 0; over = false; betweenWaves = false;
     monsters = []; drops = []; spawnQueue = []; waveBannerT = 0; effects = [];
+    focusMonster = null;
     deployCampers();
     scoreEl.textContent = '0';
     hpEl.textContent = '♥♥♥';
@@ -589,6 +602,25 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     audio.ensure();
     startWave();
   }
+
+  cv.addEventListener('pointerdown', (e) => {
+    if (!running) return;
+    audio.ensure();
+    const rect = cv.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (W / rect.width);
+    const y = (e.clientY - rect.top) * (H / rect.height);
+    let hit = null, best = 34;
+    for (const m of monsters) {
+      if (m.dead) continue;
+      const d = Math.hypot(x - m.x, y - m.y);
+      if (d < best) { best = d; hit = m; }
+    }
+    if (hit) {
+      focusMonster = hit;
+      burst(hit.x, hit.y, 'rgba(255,214,90,1)');
+      audio.riptide();
+    }
+  });
 
   packBtn.addEventListener('click', () => { audio.ensure(); audio.pack(); buyPack(); });
   fightBtn.addEventListener('click', startRun);
