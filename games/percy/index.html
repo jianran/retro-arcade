@@ -84,13 +84,13 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
   let hero = 'percy';
 
   const TYPES = {
-    hellhound: { name: 'Hellhound',   hp: 1,  speed: 64, w: 44, h: 34, pts: 10,  color: '#8a2a1a' },
-    harpy:     { name: 'Harpy',       hp: 1,  speed: 92, w: 40, h: 34, pts: 15,  color: '#b070c0' },
-    empousa:   { name: 'Empousa',     hp: 2,  speed: 55, w: 42, h: 40, pts: 30,  color: '#d0508a' },
-    dracaena:  { name: 'Dracaena',    hp: 2,  speed: 50, w: 44, h: 44, pts: 35,  color: '#3f9a4a' },
-    fury:      { name: 'Fury',        hp: 3,  speed: 70, w: 46, h: 42, pts: 50,  color: '#5a2a6a' },
-    cyclops:   { name: 'Cyclops',     hp: 3,  speed: 38, w: 54, h: 52, pts: 60,  color: '#c8953d' },
-    minotaur:  { name: 'Minotaur',    hp: 16, speed: 30, w: 64, h: 62, pts: 500, color: '#5e4422' },
+    hellhound: { name: 'Hellhound',   hp: 1,  speed: 64, w: 44, h: 34, pts: 5,   color: '#8a2a1a' },
+    harpy:     { name: 'Harpy',       hp: 1,  speed: 92, w: 40, h: 34, pts: 8,   color: '#b070c0' },
+    empousa:   { name: 'Empousa',     hp: 2,  speed: 55, w: 42, h: 40, pts: 15,  color: '#d0508a' },
+    dracaena:  { name: 'Dracaena',    hp: 2,  speed: 50, w: 44, h: 44, pts: 18,  color: '#3f9a4a' },
+    fury:      { name: 'Fury',        hp: 3,  speed: 70, w: 46, h: 42, pts: 25,  color: '#5a2a6a' },
+    cyclops:   { name: 'Cyclops',     hp: 3,  speed: 38, w: 54, h: 52, pts: 30,  color: '#c8953d' },
+    minotaur:  { name: 'Minotaur',    hp: 16, speed: 30, w: 64, h: 62, pts: 250, color: '#5e4422' },
   };
   const WAVE_NAMES = {
     1: 'WAVE 1 — HELLHOUNDS AT THE BORDER',
@@ -173,7 +173,7 @@ button:hover { background: rgba(35, 60, 100, 0.95); }
       m.dead = true;
       const h = HEROES[hero];
       score += Math.round(m.pts * combo * h.ptsMult);
-      if (!viaChain) { combo++; comboTimer = h.comboTime; }
+      if (!viaChain) { combo = Math.min(combo + 1, 5); comboTimer = h.comboTime; }
       scoreEl.textContent = score;
       comboEl.textContent = 'x' + combo;
       audio.kill();
