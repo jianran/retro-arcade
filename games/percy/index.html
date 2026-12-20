@@ -71,7 +71,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   <div id="camp">
     <div id="wallet">🪙 0</div>
     <div id="teamHint"></div>
-    <a id="rosterLink" href="roster.html?v=4" target="_blank" rel="noopener">📋 View the roster &amp; powers</a>
+    <a id="rosterLink" href="roster.html?v=5" target="_blank" rel="noopener">📋 View the roster &amp; powers</a>
     <div id="roster"></div>
     <button class="btn primary" id="packBtn">🎁 Buy pack — 100 🪙</button>
     <button class="btn" id="fightBtn">⚔️ Fight at the border!</button>
@@ -166,6 +166,16 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     { id: 'ptah',     name: 'Ptah',             emoji: '🛠️', rarity: 'god', dps: 24, hp: 88,  range: 28, spd: 56, atk: 0.55, pw: 'burn', pwName: 'Forge of Ptah', desc: 'Creator god of craftsmen' },
     { id: 'wadjet',   name: 'Wadjet',           emoji: '🐍', rarity: 'god', dps: 22, hp: 72,  range: 30, spd: 72, atk: 0.4,  pw: 'bolt', pwName: 'Cobra Strike', chain: 2, desc: 'Cobra goddess, protector' },
     { id: 'tefnut',   name: 'Tefnut',           emoji: '💧', rarity: 'god', dps: 20, hp: 76,  range: 32, spd: 64, atk: 0.5,  pw: 'wave', pwName: 'Mist of Tefnut', desc: 'Goddess of moisture' },
+    { id: 'iris',     name: 'Iris',             emoji: '🌈', rarity: 'epic',      dps: 14, hp: 60, range: 28, spd: 68, atk: 0.45, pw: 'buff', pwName: 'Rainbow Signal', desc: 'Goddess of the rainbow and messages' },
+    { id: 'hypnos',   name: 'Hypnos',           emoji: '😴', rarity: 'epic',      dps: 13, hp: 58, range: 28, spd: 60, atk: 0.5,  pw: 'freeze', pwName: 'Sleep Cloud', desc: 'God of sleep' },
+    { id: 'tyche',    name: 'Tyche',            emoji: '🍀', rarity: 'epic',      dps: 14, hp: 58, range: 28, spd: 64, atk: 0.45, pw: 'prophecy', pwName: 'Lucky Break', desc: 'Goddess of luck' },
+    { id: 'janus',    name: 'Janus',            emoji: '🚪', rarity: 'epic',      dps: 14, hp: 62, range: 26, spd: 62, atk: 0.5,  pw: 'prank', pwName: 'Two-Faced Trick', desc: 'God of doors and choices' },
+    { id: 'pan',      name: 'Pan',              emoji: '🪈', rarity: 'epic',      dps: 14, hp: 64, range: 26, spd: 60, atk: 0.5,  pw: 'slow', pwName: 'Wild Entangle', slow: true, desc: 'God of the wild' },
+    { id: 'persephone', name: 'Persephone',     emoji: '🌸', rarity: 'legendary', dps: 18, hp: 72, range: 30, spd: 62, atk: 0.45, pw: 'heal', pwName: "Spring's Renewal", heal: true, desc: 'Queen of the Underworld, goddess of spring' },
+    { id: 'nemesis',  name: 'Nemesis',          emoji: '⚖️', rarity: 'legendary', dps: 20, hp: 70, range: 28, spd: 64, atk: 0.45, pw: 'smash', pwName: 'Retribution', desc: 'Goddess of balance and revenge' },
+    { id: 'nike',     name: 'Nike',             emoji: '🏆', rarity: 'legendary', dps: 18, hp: 66, range: 28, spd: 70, atk: 0.4,  pw: 'buff', pwName: 'Victory Cry', desc: 'Goddess of victory' },
+    { id: 'hecate',   name: 'Hecate',           emoji: '🔮', rarity: 'legendary', dps: 20, hp: 68, range: 34, spd: 62, atk: 0.45, pw: 'madness', pwName: 'Mist Magic', desc: 'Goddess of magic and the Mist' },
+    { id: 'eris',     name: 'Eris',             emoji: '🍎', rarity: 'legendary', dps: 18, hp: 64, range: 30, spd: 66, atk: 0.45, pw: 'prank', pwName: 'Apple of Discord', desc: 'Goddess of discord' },
   ];
   // pair synergies: powers double when both are fighting
   const SYNERGY_PAIRS = [
