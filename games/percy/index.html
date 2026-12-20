@@ -854,10 +854,8 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     for (const b of powersEl.querySelectorAll('.pw-btn')) {
       const u = campers.find((x) => x.id === b.dataset.id && !x.dead);
       if (!u) {
-        // the camper fell — the button goes dark instead of freezing on a countdown
-        b.disabled = true;
-        b.classList.add('cooling');
-        b.querySelector('.cd').textContent = '💀';
+        // the camper fell — their power disappears for the round
+        b.remove();
         continue;
       }
       b.disabled = false;
