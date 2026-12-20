@@ -143,9 +143,15 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     { id: 'jaz',      name: 'Jaz',             emoji: '💊', rarity: 'epic',      dps: 10, hp: 50, range: 26, spd: 58, atk: 0.5,  pw: 'heal', pwName: 'Healing Hands', heal: true, desc: 'The Brooklyn House healer' },
     { id: 'anubis',   name: 'Anubis',          emoji: '🖤', rarity: 'god', dps: 26, hp: 84,  range: 30, spd: 68, atk: 0.4,  pw: 'wrath', pwName: 'Judgment', chain: 2, desc: 'God of death — doubles with Walt' },
     { id: 'zia',      name: 'Zia Rashid',      emoji: '🔥', rarity: 'legendary', dps: 22, hp: 74, range: 34, spd: 64, atk: 0.4, pw: 'burn', pwName: 'Flame of Ra', splash: 40, desc: 'Host of Ra — doubles with Carter' },
+    { id: 'hades',    name: 'Hades',           emoji: '🌑', rarity: 'god', dps: 28, hp: 90,  range: 32, spd: 64, atk: 0.4,  pw: 'wrath', pwName: 'Underworld Wrath', chain: 3, desc: 'God of the dead — x5 with Zeus and Poseidon' },
   ];
   // pair synergies: powers double when both are fighting
-  const SYNERGY_PAIRS = [['carter', 'zia'], ['walt', 'sadie'], ['walt', 'anubis']];
+  const SYNERGY_PAIRS = [
+    ['carter', 'zia'], ['walt', 'sadie'], ['walt', 'anubis'],
+    ['percy', 'annabeth'], ['hazel', 'frank'], ['will', 'nico'], ['beckendorf', 'silena'],
+  ];
+  // the Big Three: x5 when all three fight together
+  const SYNERGY_TRIOS = [['zeus', 'poseidon', 'hades']];
   const PW_CD = { wave: 16, bolt: 20, freeze: 22, buff: 25, heal: 30, burn: 18, minions: 30, slow: 20, smash: 16, prank: 18,
     madness: 18, prophecy: 26, bear: 24, wrath: 28 };
   const PW_NAMES = { wave: 'Wave', bolt: 'Lightning', freeze: 'Charmspeak', buff: 'Battle Plan', heal: 'Sunlight',
@@ -1004,19 +1010,22 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     return low;
   }
 
-  function pairedWith(u) {
-    for (const [a, b] of SYNERGY_PAIRS) {
-      if (u.id === a && save.team.includes(b)) return true;
-      if (u.id === b && save.team.includes(a)) return true;
+  function synergyMult(u) {
+    for (const trio of SYNERGY_TRIOS) {
+      if (trio.includes(u.id) && trio.every((id) => save.team.includes(id))) return 5;
     }
-    return false;
+    for (const [a, b] of SYNERGY_PAIRS) {
+      if (u.id === a && save.team.includes(b)) return 2;
+      if (u.id === b && save.team.includes(a)) return 2;
+    }
+    return 1;
   }
 
   function castPower(u) {
     if (!running || u.dead || u.pwCd > 0) return;
     u.pwCd = PW_CD[u.pw] || 20;
     audio.ensure();
-    const mult = pairedWith(u) ? 2 : 1; // pair synergy: powers double together
+    const mult = synergyMult(u); // pair synergy doubles, the Big Three quintuples
     const p = u.pw;
     if (p === 'wave') {
       for (const m of monsters) damageMonster(m, u.dps * 3 * mult, 'rgba(120,210,255,1)');
