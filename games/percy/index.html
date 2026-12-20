@@ -146,7 +146,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   const SAVE_KEY = 'pjo-save-v1';
 
   let save = null;
-  function defaultSave() { return { drachmas: 0, chars: { percy: 1 }, team: ['percy'] }; }
+  function defaultSave() { return { drachmas: 0, chars: { percy: 1 }, team: ['percy'], packsOpened: 0 }; }
   function loadSave() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
@@ -156,6 +156,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
         if (!Array.isArray(s.team)) s.team = ['percy'];
         s.team = s.team.filter((id) => s.chars[id]).slice(0, 3);
         if (!s.team.length) s.team = ['percy'];
+        if (typeof s.packsOpened !== 'number') s.packsOpened = 0;
         return s;
       }
     } catch (e) {}
@@ -206,9 +207,11 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   function buyPack() {
     if (save.drachmas < PACK_COST) return;
     save.drachmas -= PACK_COST;
-    // 30% of packs are a bust — nothing inside
-    if (Math.random() < PACK_BUST) {
-      persist();
+    const opened = save.packsOpened || 0;
+    save.packsOpened = opened + 1;
+    persist();
+    // the first three packs are always lucky — never empty
+    if (opened >= 3 && Math.random() < PACK_BUST) {
       packMsg.textContent = '💨 Empty pack! No new camper this time — the gods are fickle.';
       renderRoster();
       return;
