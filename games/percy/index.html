@@ -107,7 +107,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     { id: 'thalia',   name: 'Thalia Grace',     emoji: '⚡', rarity: 'rare',      dps: 9,  hp: 40, range: 26, spd: 66, atk: 0.5,  pw: 'bolt',   chain: 2, desc: 'Lightning chains' },
     { id: 'leo',      name: 'Leo Valdez',       emoji: '🔥', rarity: 'rare',      dps: 11, hp: 42, range: 24, spd: 58, atk: 0.55, pw: 'burn',   splash: 40, desc: 'Fire splash' },
     { id: 'piper',    name: 'Piper McLean',     emoji: '🎤', rarity: 'rare',      dps: 7,  hp: 40, range: 24, spd: 60, atk: 0.5,  pw: 'freeze', pause: true, desc: 'Charmspeak freezes' },
-    { id: 'frank',    name: 'Frank Zhang',      emoji: '🐻', rarity: 'rare',      dps: 12, hp: 66, range: 20, spd: 46, atk: 0.7,  pw: 'buff',   desc: 'Slow but mighty tank' },
+    { id: 'frank',    name: 'Frank Zhang',      emoji: '🐻', rarity: 'rare',      dps: 12, hp: 66, range: 20, spd: 46, atk: 0.7,  pw: 'bear',   desc: 'Slow but mighty tank' },
     { id: 'nico',     name: 'Nico di Angelo',   emoji: '💀', rarity: 'epic',      dps: 12, hp: 44, range: 26, spd: 64, atk: 0.45, pw: 'minions', chain: 3, desc: 'Shadow chains, shadow step' },
     { id: 'hazel',    name: 'Hazel Levesque',   emoji: '💎', rarity: 'epic',      dps: 14, hp: 44, range: 26, spd: 56, atk: 0.55, pw: 'burn',   splash: 55, desc: 'Gem barrage' },
     { id: 'will',     name: 'Will Solace',      emoji: '☀️', rarity: 'epic',      dps: 8,  hp: 44, range: 24, spd: 60, atk: 0.5,  pw: 'heal',   heal: true, desc: 'Heals nearby campers' },
@@ -120,10 +120,10 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     { id: 'dionysus', name: 'Mr. D (Dionysus)', emoji: '🍇', rarity: 'legendary', dps: 20, hp: 66, range: 36, spd: 64, atk: 0.5, pw: 'madness', chain: 3, desc: 'God of wine — reluctantly powerful' },
   ];
   const PW_CD = { wave: 16, bolt: 20, freeze: 22, buff: 25, heal: 30, burn: 18, minions: 30, slow: 20, smash: 16, prank: 18,
-    madness: 18, prophecy: 26 };
+    madness: 18, prophecy: 26, bear: 24 };
   const PW_NAMES = { wave: 'Wave', bolt: 'Lightning', freeze: 'Charmspeak', buff: 'Battle Plan', heal: 'Sunlight',
     burn: 'Firestorm', minions: 'Skeleton Army', slow: 'Entangle', smash: 'Hammer Toss', prank: 'Prank',
-    madness: 'Bacchus\u2019 Frenzy', prophecy: 'Prophecy' };
+    madness: 'Bacchus\u2019 Frenzy', prophecy: 'Prophecy', bear: 'Bear Form' };
   const PACK_COST = 100;
   const PACK_ODDS = { common: 55, rare: 30, epic: 12, legendary: 3 };
   const SAVE_KEY = 'pjo-save-v1';
@@ -374,10 +374,18 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
         }
       }
     }
-    // power cooldowns + minion lifetimes
+    // power cooldowns + minion lifetimes + bear form
     for (const u of campers) {
       if (u.pwCd > 0) u.pwCd -= dt;
       if (u.minion) { u.life -= dt; if (u.life <= 0) u.dead = true; }
+      if (u.bear > 0) {
+        u.bear -= dt;
+        if (u.bear <= 0) { // shift back
+          u.dps /= 3;
+          u.maxHp /= 2;
+          u.hp = Math.min(u.maxHp, u.hp);
+        }
+      }
     }
     // monster power effects
     for (const m of monsters) {
@@ -710,15 +718,22 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       g.strokeStyle = '#1e2a14'; g.lineWidth = 2;
       g.beginPath(); g.arc(0, 2, 6, 0.2, Math.PI - 0.2); g.stroke();
     } else {
-      // campers: round hero disc with emoji
-      g.fillStyle = isMonster ? '#555' : '#1d4a72';
-      g.beginPath(); g.arc(0, 0, 16, 0, 7); g.fill();
+      // campers: round hero disc with emoji (bear form is bigger + golden)
+      const bear = m.bear > 0;
+      const r = bear ? 24 : 16;
+      if (bear) {
+        g.strokeStyle = 'rgba(255, 214, 90, 0.9)';
+        g.lineWidth = 3;
+        g.beginPath(); g.arc(0, 0, r + 4, 0, 7); g.stroke();
+      }
+      g.fillStyle = isMonster ? '#555' : (bear ? '#6e4a1a' : '#1d4a72');
+      g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
       g.strokeStyle = '#7fd4ff';
       g.lineWidth = 2;
-      g.beginPath(); g.arc(0, 0, 16, 0, 7); g.stroke();
-      g.font = '20px system-ui';
+      g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke();
+      g.font = (bear ? 30 : 20) + 'px system-ui';
       g.textAlign = 'center';
-      g.fillText(m.emoji, 0, 7);
+      g.fillText(m.emoji, 0, bear ? 11 : 7);
       g.textAlign = 'start';
     }
     // hp bar — monsters only show theirs once they've been hit
@@ -791,6 +806,12 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     } else if (p === 'prophecy') {
       // the Oracle sees the future: every strike lands critically
       teamCrit = 6;
+    } else if (p === 'bear') {
+      // Frank shifts into a bear: triple damage, double health, heal on transform
+      u.bear = 8;
+      u.dps *= 3;
+      u.maxHp *= 2;
+      u.hp = Math.min(u.maxHp, u.hp + u.maxHp / 2);
     }
     audio.riptide();
     refreshPowerBar();
