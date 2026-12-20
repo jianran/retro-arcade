@@ -194,16 +194,16 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
 
   /* ================= auto-battle ================= */
   const TYPES = {
-    hellhound: { name: 'Hellhound', hp: 6,  dps: 2,  speed: 55, dodge: 0.5,  w: 40, h: 30, pts: 5,  color: '#8a2a1a' },
-    harpy:     { name: 'Harpy',     hp: 4,  dps: 3,  speed: 85, dodge: 1.0, w: 36, h: 30, pts: 8,  color: '#b070c0' },
-    empousa:   { name: 'Empousa',   hp: 12, dps: 4,  speed: 45, dodge: 0.45, w: 40, h: 38, pts: 15, color: '#d0508a' },
-    dracaena:  { name: 'Dracaena',  hp: 14, dps: 4,  speed: 42, dodge: 0.45, w: 40, h: 40, pts: 18, color: '#3f9a4a' },
-    fury:      { name: 'Fury',      hp: 18, dps: 6,  speed: 60, dodge: 0.85, w: 42, h: 38, pts: 25, color: '#5a2a6a' },
-    cyclops:   { name: 'Cyclops',   hp: 26, dps: 8,  speed: 32, dodge: 0,   w: 50, h: 48, pts: 30, color: '#c8953d' },
-    minotaur:  { name: 'Minotaur',  hp: 70, dps: 12, speed: 26, dodge: 0,   w: 60, h: 58, pts: 250, color: '#5e4422' },
-    judge:     { name: 'Judge of the Dead', hp: 60, dps: 12, speed: 30, dodge: 0, w: 46, h: 46, pts: 200, color: '#7a8aa0', healAura: true },
-    kronos:    { name: 'Kronos',    hp: 150, dps: 20, speed: 26, dodge: 0,   w: 66, h: 64, pts: 400, color: '#8a7a2a', timeAura: true },
-    gaea:      { name: 'Gaea',      hp: 400, dps: 16, speed: 20, dodge: 0,   w: 70, h: 60, pts: 800, color: '#4a7a3a', summoner: true },
+    hellhound: { name: 'Hellhound', hp: 6,  dps: 2,  speed: 55, dodge: 0.5,  w: 40, h: 30, pts: 3,  color: '#8a2a1a' },
+    harpy:     { name: 'Harpy',     hp: 4,  dps: 3,  speed: 85, dodge: 1.0, w: 36, h: 30, pts: 4,  color: '#b070c0' },
+    empousa:   { name: 'Empousa',   hp: 12, dps: 4,  speed: 45, dodge: 0.45, w: 40, h: 38, pts: 8,  color: '#d0508a' },
+    dracaena:  { name: 'Dracaena',  hp: 14, dps: 4,  speed: 42, dodge: 0.45, w: 40, h: 40, pts: 9,  color: '#3f9a4a' },
+    fury:      { name: 'Fury',      hp: 18, dps: 6,  speed: 60, dodge: 0.85, w: 42, h: 38, pts: 13, color: '#5a2a6a' },
+    cyclops:   { name: 'Cyclops',   hp: 26, dps: 8,  speed: 32, dodge: 0,   w: 50, h: 48, pts: 15, color: '#c8953d' },
+    minotaur:  { name: 'Minotaur',  hp: 70, dps: 12, speed: 26, dodge: 0,   w: 60, h: 58, pts: 125, color: '#5e4422' },
+    judge:     { name: 'Judge of the Dead', hp: 60, dps: 12, speed: 30, dodge: 0, w: 46, h: 46, pts: 100, color: '#7a8aa0', healAura: true },
+    kronos:    { name: 'Kronos',    hp: 150, dps: 20, speed: 26, dodge: 0,   w: 66, h: 64, pts: 200, color: '#8a7a2a', timeAura: true },
+    gaea:      { name: 'Gaea',      hp: 400, dps: 16, speed: 20, dodge: 0,   w: 70, h: 60, pts: 400, color: '#4a7a3a', summoner: true },
   };
   const WAVE_NAMES = {
     1: 'WAVE 1 — HELLHOUNDS AT THE BORDER',
