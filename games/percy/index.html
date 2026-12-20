@@ -404,7 +404,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   let teamBuff = 0; // seconds of team-wide +40% damage
   let teamCrit = 0; // seconds of team-wide x2 damage (Rachel's Prophecy)
   let teamLv = 1; // average level of the deployed team — monsters scale with it
-  let weaselSick = false; // streak protection: the weasels can't be sick twice in a row
+  let weaselSickStreak = 0; // streak protection: the weasels are sick at most twice in a row
   const powersEl = $('#powers');
 
   const audio = (() => {
@@ -1130,6 +1130,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       for (const o of campers) if (!o.dead) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.5 * mult);
     } else if (p === 'burn') {
       for (const m of monsters) m.burn = 5 * mult;
+      if (u.id === 'ra') { runScore += 500; scoreEl.textContent = runScore; } // fiery Ra pays out every cast
     } else if (p === 'minions') {
       for (let i = 0; i < 3 * mult; i++) {
         campers.push({
@@ -1167,9 +1168,9 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
         m.stun = Math.max(m.stun || 0, 1.5 * mult);
       }
     } else if (p === 'weasels') {
-      // Old Ra's gambit: 50/50 — but the weasels are never sick twice in a row
-      const sick = !weaselSick && Math.random() < 0.5;
-      weaselSick = sick;
+      // Old Ra's gambit: 50/50 — but the weasels are sick at most twice in a row
+      const sick = weaselSickStreak < 2 && Math.random() < 0.5;
+      weaselSickStreak = sick ? weaselSickStreak + 1 : 0;
       if (!sick) {
         for (const m of monsters) { m.hp = 0; damageMonster(m, 1, 'rgba(190,110,255,1)'); }
         runScore += 300; // the wise weasels pay out
@@ -1223,7 +1224,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     monsters = []; drops = []; spawnQueue = []; waveBannerT = 0; effects = [];
     focusMonster = null; focusDrop = null; teamBuff = 0; teamCrit = 0;
     aegisT = 0; regenT = 0; speedT = 0; confuseT = 0;
-    // note: weaselSick deliberately persists across runs
+    // note: weaselSickStreak deliberately persists across runs
     deployCampers();
     teamLv = campers.length ? campers.reduce((sum, u) => sum + lvlOf(u.id), 0) / campers.length : 1;
     buildPowerBar();
