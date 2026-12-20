@@ -28,6 +28,9 @@ h1 { font-size: 32px; letter-spacing: 1px; color: #7fd4ff; text-shadow: 0 0 18px
 .char:hover { transform: translateY(-2px); }
 .char.owned { border-color: rgba(127, 212, 255, 0.6); }
 .char.locked { opacity: 0.4; cursor: default; }
+.char.sel { border-color: #ffd65a; box-shadow: 0 0 14px rgba(255, 214, 90, 0.5); }
+.char .teamtick { font-size: 10px; font-weight: 800; color: #ffd65a; margin-top: 2px; }
+#teamHint { font-size: 13px; font-weight: 700; color: #ffd65a; margin-bottom: 6px; }
 .char .em { font-size: 26px; }
 .char .nm { font-weight: 800; font-size: 11px; margin: 2px 0; }
 .char .lv { font-size: 11px; font-weight: 700; color: #ffd65a; }
@@ -63,6 +66,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
 
   <div id="camp">
     <div id="wallet">🪙 0</div>
+    <div id="teamHint"></div>
     <div id="roster"></div>
     <button class="btn primary" id="packBtn">🎁 Buy pack — 100 🪙</button>
     <button class="btn" id="fightBtn">⚔️ Fight at the border!</button>
@@ -94,7 +98,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   const $ = (s) => document.querySelector(s);
   const campEl = $('#camp'), battleEl = $('#battle'), rosterEl = $('#roster'),
         walletEl = $('#wallet'), packBtn = $('#packBtn'), fightBtn = $('#fightBtn'),
-        packMsg = $('#packMsg'), cv = $('#cv'), g = cv.getContext('2d'),
+        packMsg = $('#packMsg'), teamHintEl = $('#teamHint'), cv = $('#cv'), g = cv.getContext('2d'),
         scoreEl = $('#score'), waveEl = $('#wave'), hpEl = $('#hp'), aliveEl = $('#alive'),
         endEl = $('#end'), rankEl = $('#rank'), flavorEl = $('#flavor'), campBtn = $('#campBtn');
   const W = cv.width, H = cv.height, BORDER = H - 56, CAMP_LINE = 90;
@@ -137,17 +141,23 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     burn: 'Firestorm', minions: 'Skeleton Army', slow: 'Entangle', smash: 'Hammer Toss', prank: 'Prank',
     madness: 'Bacchus\u2019 Frenzy', prophecy: 'Prophecy', bear: 'Bear Form', wrath: 'Wrath' };
   const PACK_COST = 100;
-  const PACK_ODDS = { common: 45, rare: 27, epic: 14, legendary: 9, god: 5 };
+  const PACK_ODDS = { common: 47.5, rare: 28, epic: 14, legendary: 10, god: 0.5 };
   const PACK_BUST = 0.3; // 30% of packs are empty
   const SAVE_KEY = 'pjo-save-v1';
 
   let save = null;
-  function defaultSave() { return { drachmas: 0, chars: { percy: 1 } }; }
+  function defaultSave() { return { drachmas: 0, chars: { percy: 1 }, team: ['percy'] }; }
   function loadSave() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       const s = raw ? JSON.parse(raw) : null;
-      if (s && typeof s.drachmas === 'number' && s.chars && s.chars.percy) return s;
+      if (s && typeof s.drachmas === 'number' && s.chars && s.chars.percy) {
+        // team of up to 3 owned campers, always valid
+        if (!Array.isArray(s.team)) s.team = ['percy'];
+        s.team = s.team.filter((id) => s.chars[id]).slice(0, 3);
+        if (!s.team.length) s.team = ['percy'];
+        return s;
+      }
     } catch (e) {}
     return defaultSave();
   }
@@ -164,16 +174,33 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     for (const c of ROSTER) {
       const lv = lvlOf(c.id);
       const owned = lv > 0;
+      const inTeam = save.team.includes(c.id);
       const el = document.createElement('div');
-      el.className = 'char' + (owned ? ' owned' : ' locked');
+      el.className = 'char' + (owned ? ' owned' : ' locked') + (inTeam ? ' sel' : '');
       el.innerHTML = '<div class="em">' + c.emoji + '</div>' +
         '<div class="nm">' + c.name + '</div>' +
         '<div class="lv">' + (owned ? 'Lv ' + lv : '???') + '</div>' +
-        '<div class="rt r-' + c.rarity + '">' + (owned ? c.rarity.toUpperCase() + ' · ' + c.desc : 'Not owned') + '</div>';
+        '<div class="rt r-' + c.rarity + '">' + (owned ? c.rarity.toUpperCase() + ' · ' + c.desc : 'Not owned') + '</div>' +
+        (inTeam ? '<div class="teamtick">⚔️ In team</div>' : '');
+      el.addEventListener('click', () => {
+        if (!owned) return;
+        if (inTeam) {
+          save.team = save.team.filter((id) => id !== c.id);
+        } else if (save.team.length >= 3) {
+          packMsg.textContent = '⚠️ Max 3 campers per battle — remove one first!';
+          return;
+        } else {
+          save.team.push(c.id);
+        }
+        persist();
+        packMsg.textContent = '';
+        renderRoster();
+      });
       rosterEl.appendChild(el);
     }
     walletEl.textContent = '🪙 ' + save.drachmas;
     packBtn.disabled = save.drachmas < PACK_COST;
+    teamHintEl.textContent = '⚔️ Team: ' + save.team.length + '/3 campers — click cards to pick';
   }
 
   function buyPack() {
@@ -325,9 +352,9 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
 
   function deployCampers() {
     campers = [];
-    const owned = ROSTER.filter((c) => lvlOf(c.id) > 0);
-    const spacing = Math.min(120, (W - 80) / Math.max(1, owned.length));
-    owned.forEach((c, i) => {
+    const team = ROSTER.filter((c) => save.team.includes(c.id) && lvlOf(c.id) > 0);
+    const spacing = Math.min(120, (W - 80) / Math.max(1, team.length));
+    team.forEach((c, i) => {
       const u = Object.assign({}, c, {
         x: 40 + spacing * i + spacing / 2, y: BORDER - 30,
         dps: dpsOf(c), hp: hpOf(c), maxHp: hpOf(c),
