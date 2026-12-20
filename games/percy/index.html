@@ -1223,7 +1223,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     monsters = []; drops = []; spawnQueue = []; waveBannerT = 0; effects = [];
     focusMonster = null; focusDrop = null; teamBuff = 0; teamCrit = 0;
     aegisT = 0; regenT = 0; speedT = 0; confuseT = 0;
-    weaselSick = false;
+    // note: weaselSick deliberately persists across runs
     deployCampers();
     teamLv = campers.length ? campers.reduce((sum, u) => sum + lvlOf(u.id), 0) / campers.length : 1;
     buildPowerBar();
