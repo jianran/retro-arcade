@@ -71,7 +71,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   <div id="camp">
     <div id="wallet">🪙 0</div>
     <div id="teamHint"></div>
-    <a id="rosterLink" href="roster.html?v=3" target="_blank" rel="noopener">📋 View the roster &amp; powers</a>
+    <a id="rosterLink" href="roster.html?v=4" target="_blank" rel="noopener">📋 View the roster &amp; powers</a>
     <div id="roster"></div>
     <button class="btn primary" id="packBtn">🎁 Buy pack — 100 🪙</button>
     <button class="btn" id="fightBtn">⚔️ Fight at the border!</button>
@@ -151,6 +151,21 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     { id: 'hades',    name: 'Hades',           emoji: '🌑', rarity: 'god', dps: 28, hp: 90,  range: 32, spd: 64, atk: 0.4,  pw: 'wrath', pwName: 'Underworld Wrath', chain: 3, desc: 'God of the dead — x5 with Zeus and Poseidon' },
     { id: 'oldra',    name: 'Old Ra',           emoji: '🦓', rarity: 'epic', dps: 12, hp: 64,  range: 24, spd: 50, atk: 0.6, pw: 'prank', pwName: 'Weasels are sick!', desc: 'The senile sun god — "Zebra! Weasels are sick!"' },
     { id: 'ra',       name: 'Ra (Fiery)',       emoji: '🌞', rarity: 'god', dps: 30, hp: 96,  range: 40, spd: 68, atk: 0.4, pw: 'burn', pwName: 'Cook Apophis', chain: 2, desc: 'The sun god at full power — cooks Apophis every time' },
+    { id: 'isis',     name: 'Isis',             emoji: '🪄', rarity: 'god', dps: 24, hp: 82,  range: 38, spd: 66, atk: 0.45, pw: 'prophecy', pwName: 'Magic of Isis', splash: 40, desc: 'Goddess of magic' },
+    { id: 'horus',    name: 'Horus',            emoji: '👁️', rarity: 'god', dps: 28, hp: 88,  range: 34, spd: 72, atk: 0.4,  pw: 'bolt', pwName: 'Eye of Horus', chain: 3, desc: 'Sky god, the falcon' },
+    { id: 'osiris',   name: 'Osiris',           emoji: '🪦', rarity: 'god', dps: 24, hp: 96,  range: 30, spd: 60, atk: 0.45, pw: 'heal', pwName: 'Blessing of Osiris', heal: true, desc: 'Lord of the dead, giver of life' },
+    { id: 'set',      name: 'Set',              emoji: '🌩️', rarity: 'god', dps: 30, hp: 92,  range: 36, spd: 70, atk: 0.4,  pw: 'wrath', pwName: 'Storm of Chaos', chain: 2, desc: 'God of chaos and storms' },
+    { id: 'nephthys', name: 'Nephthys',         emoji: '🌙', rarity: 'god', dps: 20, hp: 80,  range: 32, spd: 62, atk: 0.5,  pw: 'freeze', pwName: 'Veil of Night', desc: 'Goddess of the night and mourning' },
+    { id: 'sekhmet',  name: 'Sekhmet',          emoji: '🐅', rarity: 'god', dps: 32, hp: 96,  range: 26, spd: 64, atk: 0.5,  pw: 'wrath', pwName: 'Rage of Sekhmet', desc: 'Lioness goddess of war and plague' },
+    { id: 'serqet',   name: 'Serqet',           emoji: '🦂', rarity: 'god', dps: 22, hp: 74,  range: 28, spd: 70, atk: 0.4,  pw: 'bolt', pwName: 'Scorpion Sting', chain: 2, desc: 'Scorpion goddess' },
+    { id: 'geb',      name: 'Geb',              emoji: '🌍', rarity: 'god', dps: 20, hp: 104, range: 26, spd: 50, atk: 0.6,  pw: 'slow', pwName: 'Grip of Geb', desc: 'God of the earth' },
+    { id: 'nut',      name: 'Nut',              emoji: '🌌', rarity: 'god', dps: 22, hp: 78,  range: 36, spd: 66, atk: 0.45, pw: 'buff', pwName: 'Celestial Blessing', desc: 'Goddess of the sky and stars' },
+    { id: 'shu',      name: 'Shu',              emoji: '💨', rarity: 'god', dps: 20, hp: 78,  range: 32, spd: 74, atk: 0.45, pw: 'slow', pwName: 'Breath of Shu', desc: 'God of the air' },
+    { id: 'khonsu',   name: 'Khonsu',           emoji: '🌛', rarity: 'god', dps: 22, hp: 76,  range: 30, spd: 68, atk: 0.45, pw: 'heal', pwName: 'Moonlight Healing', heal: true, desc: 'Moon god of healing' },
+    { id: 'sobek',    name: 'Sobek',            emoji: '🐊', rarity: 'god', dps: 26, hp: 100, range: 24, spd: 54, atk: 0.55, pw: 'smash', pwName: 'Jaws of Sobek', desc: 'Crocodile god of the Nile' },
+    { id: 'ptah',     name: 'Ptah',             emoji: '🛠️', rarity: 'god', dps: 24, hp: 88,  range: 28, spd: 56, atk: 0.55, pw: 'burn', pwName: 'Forge of Ptah', desc: 'Creator god of craftsmen' },
+    { id: 'wadjet',   name: 'Wadjet',           emoji: '🐍', rarity: 'god', dps: 22, hp: 72,  range: 30, spd: 72, atk: 0.4,  pw: 'bolt', pwName: 'Cobra Strike', chain: 2, desc: 'Cobra goddess, protector' },
+    { id: 'tefnut',   name: 'Tefnut',           emoji: '💧', rarity: 'god', dps: 20, hp: 76,  range: 32, spd: 64, atk: 0.5,  pw: 'wave', pwName: 'Mist of Tefnut', desc: 'Goddess of moisture' },
   ];
   // pair synergies: powers double when both are fighting
   const SYNERGY_PAIRS = [
