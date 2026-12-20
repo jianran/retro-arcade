@@ -254,6 +254,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     { id: 'trident',    name: "POSEIDON'S TRIDENT!", emoji: '🔱', color: 'rgba(90,180,255,0.55)', weight: 6, owners: ['poseidon', 'percy'] },
     { id: 'cap',        name: "YANKEES CAP!",  emoji: '🧢', color: 'rgba(160,160,200,0.5)', weight: 6,  owners: ['annabeth'] },
     { id: 'nectar',     name: 'NECTAR!',       emoji: '🥤', color: 'rgba(255,180,220,0.5)', weight: 4 },
+    { id: 'wine',       name: 'WINE BOTTLE!',  emoji: '🍾', color: 'rgba(190,110,255,0.55)', weight: 3, owners: ['dionysus'] },
   ];
   const dropPool = () => ITEMS.filter((it) => !it.owners || it.owners.some((id) => save.team.includes(id)));
 
@@ -424,6 +425,10 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     } else if (it.id === 'nectar') {
       for (const o of campers) if (!o.dead) o.hp = o.maxHp;
       teamCrit = 3;
+    } else if (it.id === 'wine') {
+      // Mr. D's wine: EVERYONE drinks — full heal for campers and monsters alike
+      for (const o of campers) if (!o.dead) o.hp = o.maxHp;
+      for (const m of monsters) m.hp = m.maxHp;
     }
   }
 
