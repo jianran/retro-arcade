@@ -116,12 +116,14 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     { id: 'beckendorf', name: 'Charles Beckendorf', emoji: '🔨', rarity: 'common', dps: 14, hp: 64, range: 20, spd: 50, atk: 0.75, pw: 'smash', desc: 'Heavy hammer strikes' },
     { id: 'silena',   name: 'Silena Beauregard', emoji: '💋', rarity: 'common',   dps: 7,  hp: 42, range: 24, spd: 60, atk: 0.5,  pw: 'freeze', slow: true, desc: 'Beauty slows monsters' },
     { id: 'stolls',   name: 'Travis & Connor Stoll', emoji: '🃏', rarity: 'common', dps: 8, hp: 38, range: 22, spd: 74, atk: 0.4, pw: 'prank',  chain: 1, desc: 'Fast prankster strikes' },
-    { id: 'rachel',   name: 'Rachel Elizabeth Dare', emoji: '🏺', rarity: 'epic',  dps: 10, hp: 44, range: 26, spd: 62, atk: 0.45, pw: 'buff',   splash: 45, desc: 'The Oracle sees every weakness' },
-    { id: 'dionysus', name: 'Mr. D (Dionysus)', emoji: '🍇', rarity: 'legendary', dps: 20, hp: 66, range: 36, spd: 64, atk: 0.5, pw: 'wave',   chain: 3, desc: 'God of wine — reluctantly powerful' },
+    { id: 'rachel',   name: 'Rachel Elizabeth Dare', emoji: '🏺', rarity: 'epic',  dps: 10, hp: 44, range: 26, spd: 62, atk: 0.45, pw: 'prophecy', splash: 45, desc: 'The Oracle sees every weakness' },
+    { id: 'dionysus', name: 'Mr. D (Dionysus)', emoji: '🍇', rarity: 'legendary', dps: 20, hp: 66, range: 36, spd: 64, atk: 0.5, pw: 'madness', chain: 3, desc: 'God of wine — reluctantly powerful' },
   ];
-  const PW_CD = { wave: 16, bolt: 20, freeze: 22, buff: 25, heal: 30, burn: 18, minions: 30, slow: 20, smash: 16, prank: 18 };
+  const PW_CD = { wave: 16, bolt: 20, freeze: 22, buff: 25, heal: 30, burn: 18, minions: 30, slow: 20, smash: 16, prank: 18,
+    madness: 18, prophecy: 26 };
   const PW_NAMES = { wave: 'Wave', bolt: 'Lightning', freeze: 'Charmspeak', buff: 'Battle Plan', heal: 'Sunlight',
-    burn: 'Firestorm', minions: 'Skeleton Army', slow: 'Entangle', smash: 'Hammer Toss', prank: 'Prank' };
+    burn: 'Firestorm', minions: 'Skeleton Army', slow: 'Entangle', smash: 'Hammer Toss', prank: 'Prank',
+    madness: 'Bacchus\u2019 Frenzy', prophecy: 'Prophecy' };
   const PACK_COST = 100;
   const PACK_ODDS = { common: 55, rare: 30, epic: 12, legendary: 3 };
   const SAVE_KEY = 'pjo-save-v1';
@@ -208,6 +210,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   let over = false, betweenWaves = false, effects = [];
   let focusMonster = null; // click a monster to rally every camper on it
   let teamBuff = 0; // seconds of team-wide +40% damage
+  let teamCrit = 0; // seconds of team-wide x2 damage (Rachel's Prophecy)
   const powersEl = $('#powers');
 
   const audio = (() => {
@@ -337,6 +340,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     if (pwUiT > 0.5) { pwUiT = 0; refreshPowerBar(); }
     if (waveBannerT > 0) waveBannerT -= dt;
     if (teamBuff > 0) teamBuff -= dt;
+    if (teamCrit > 0) teamCrit -= dt;
     // spawning
     if (spawnQueue.length) {
       spawnTimer -= dt;
@@ -498,7 +502,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
           u.y = Math.max(CAMP_LINE, Math.min(BORDER - 20, u.y));
         } else if (u.atkCd <= 0) {
           u.atkCd = u.atk;
-          const buffMult = teamBuff > 0 ? 1.4 : 1;
+          const buffMult = (teamBuff > 0 ? 1.4 : 1) * (teamCrit > 0 ? 2 : 1);
           damageMonster(target, u.dps * 0.5 * buffMult, 'rgba(140,220,255,1)');
           if (u.chain) {
             let extra = u.chain;
@@ -778,6 +782,15 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       if (low) { damageMonster(low, 400 * (1 + wave * 0.3), 'rgba(255,150,80,1)'); low.stun = 1; }
     } else if (p === 'prank') {
       for (const m of monsters) m.reversed = 2;
+    } else if (p === 'madness') {
+      // wine frenzy: every monster takes a hit and staggers, intoxicated
+      for (const m of monsters) {
+        damageMonster(m, u.dps * 2.5, 'rgba(190,110,255,1)');
+        m.slowT = Math.max(m.slowT || 0, 4);
+      }
+    } else if (p === 'prophecy') {
+      // the Oracle sees the future: every strike lands critically
+      teamCrit = 6;
     }
     audio.riptide();
     refreshPowerBar();
@@ -810,7 +823,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   function startRun() {
     runScore = 0; camp = 3; wave = 0; over = false; betweenWaves = false;
     monsters = []; drops = []; spawnQueue = []; waveBannerT = 0; effects = [];
-    focusMonster = null; teamBuff = 0;
+    focusMonster = null; teamBuff = 0; teamCrit = 0;
     deployCampers();
     buildPowerBar();
     scoreEl.textContent = '0';
