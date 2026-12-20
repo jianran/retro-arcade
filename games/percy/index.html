@@ -150,7 +150,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     { id: 'anubis',   name: 'Anubis',          emoji: '🖤', rarity: 'god', dps: 26, hp: 84,  range: 30, spd: 68, atk: 0.4,  pw: 'wrath', pwName: 'Judgment', chain: 2, desc: 'God of death — doubles with Walt' },
     { id: 'zia',      name: 'Zia Rashid',      emoji: '🔥', rarity: 'legendary', dps: 22, hp: 74, range: 34, spd: 64, atk: 0.4, pw: 'burn', pwName: 'Flame of Ra', splash: 40, desc: 'Host of Ra — doubles with Carter' },
     { id: 'hades',    name: 'Hades',           emoji: '🌑', rarity: 'god', dps: 28, hp: 90,  range: 32, spd: 64, atk: 0.4,  pw: 'wrath', pwName: 'Underworld Wrath', chain: 3, desc: 'God of the dead — x5 with Zeus and Poseidon' },
-    { id: 'oldra',    name: 'Old Ra',           emoji: '🦓', rarity: 'epic', dps: 12, hp: 64,  range: 24, spd: 50, atk: 0.6, pw: 'prank', pwName: 'Weasels are sick!', desc: 'The senile sun god — "Zebra! Weasels are sick!"' },
+    { id: 'oldra',    name: 'Old Ra',           emoji: '🦓', rarity: 'epic', dps: 12, hp: 64,  range: 24, spd: 50, atk: 0.6, pw: 'weasels', pwName: 'Weasels are sick!', desc: 'The senile sun god — "Zebra! Weasels are sick!" — 50/50: all monsters die or all campers die' },
     { id: 'ra',       name: 'Ra (Fiery)',       emoji: '🌞', rarity: 'god', dps: 30, hp: 96,  range: 40, spd: 68, atk: 0.4, pw: 'burn', pwName: 'Cook Apophis', chain: 2, desc: 'The sun god at full power — cooks Apophis every time' },
     { id: 'isis',     name: 'Isis',             emoji: '🪄', rarity: 'god', dps: 24, hp: 82,  range: 38, spd: 66, atk: 0.45, pw: 'prophecy', pwName: 'Magic of Isis', splash: 40, desc: 'Goddess of magic' },
     { id: 'horus',    name: 'Horus',            emoji: '👁️', rarity: 'god', dps: 28, hp: 88,  range: 34, spd: 72, atk: 0.4,  pw: 'bolt', pwName: 'Eye of Horus', chain: 3, desc: 'Sky god, the falcon' },
@@ -203,7 +203,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   // trios: x5 when all three fight together
   const SYNERGY_TRIOS = [['zeus', 'poseidon', 'hades'], ['percy', 'annabeth', 'grover']];
   const PW_CD = { wave: 16, bolt: 20, freeze: 22, buff: 25, heal: 30, burn: 18, minions: 30, slow: 20, smash: 16, prank: 18,
-    madness: 18, prophecy: 26, bear: 24, wrath: 28 };
+    madness: 18, prophecy: 26, bear: 24, wrath: 28, weasels: 30 };
   const PW_NAMES = { wave: 'Wave', bolt: 'Lightning', freeze: 'Charmspeak', buff: 'Battle Plan', heal: 'Sunlight',
     burn: 'Firestorm', minions: 'Skeleton Army', slow: 'Entangle', smash: 'Hammer Toss', prank: 'Prank',
     madness: 'Bacchus\u2019 Frenzy', prophecy: 'Prophecy', bear: 'Bear Form', wrath: 'Wrath' };
@@ -1163,6 +1163,18 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       for (const m of monsters) {
         damageMonster(m, u.dps * 4 * mult, 'rgba(255,80,60,1)');
         m.stun = Math.max(m.stun || 0, 1.5 * mult);
+      }
+    } else if (p === 'weasels') {
+      // Old Ra's gambit: 50/50 — ALL monsters die, or ALL battling campers die
+      if (Math.random() < 0.5) {
+        for (const m of monsters) { m.hp = 0; damageMonster(m, 1, 'rgba(190,110,255,1)'); }
+        waveBanner = '🦓 THE WEASELS CHOSE WISELY!';
+        waveBannerT = 2;
+      } else {
+        for (const o of campers) { o.hp = 0; o.dead = true; }
+        audio.hurt();
+        waveBanner = '🦓 THE WEASELS WERE SICK!';
+        waveBannerT = 2;
       }
     }
     audio.riptide();
