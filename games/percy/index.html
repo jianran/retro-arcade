@@ -139,7 +139,13 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     { id: 'thoth',    name: 'Thoth',           emoji: '📖', rarity: 'god', dps: 24, hp: 78,  range: 38, spd: 62, atk: 0.45, pw: 'prophecy', pwName: 'Knowledge of Thoth', chain: 2, desc: 'God of wisdom and magic' },
     { id: 'bes',      name: 'Bes',             emoji: '🦁', rarity: 'god', dps: 18, hp: 110, range: 22, spd: 56, atk: 0.55, pw: 'heal', pwName: 'Blessing of Bes', heal: true, desc: 'God of protection — guardian dwarf' },
     { id: 'bast',     name: 'Bast',            emoji: '🐱', rarity: 'god', dps: 22, hp: 72,  range: 26, spd: 84, atk: 0.3,  pw: 'bolt', pwName: 'Feral Pounce', chain: 3, desc: 'Cat goddess — swift and deadly' },
+    { id: 'walt',     name: 'Walt Stone',      emoji: '⏳', rarity: 'legendary', dps: 18, hp: 76, range: 28, spd: 60, atk: 0.45, pw: 'madness', pwName: 'Charm of Anubis', desc: 'Charm-maker — doubles with Sadie or Anubis' },
+    { id: 'jaz',      name: 'Jaz',             emoji: '💊', rarity: 'epic',      dps: 10, hp: 50, range: 26, spd: 58, atk: 0.5,  pw: 'heal', pwName: 'Healing Hands', heal: true, desc: 'The Brooklyn House healer' },
+    { id: 'anubis',   name: 'Anubis',          emoji: '🖤', rarity: 'god', dps: 26, hp: 84,  range: 30, spd: 68, atk: 0.4,  pw: 'wrath', pwName: 'Judgment', chain: 2, desc: 'God of death — doubles with Walt' },
+    { id: 'zia',      name: 'Zia Rashid',      emoji: '🔥', rarity: 'legendary', dps: 22, hp: 74, range: 34, spd: 64, atk: 0.4, pw: 'burn', pwName: 'Flame of Ra', splash: 40, desc: 'Host of Ra — doubles with Carter' },
   ];
+  // pair synergies: powers double when both are fighting
+  const SYNERGY_PAIRS = [['carter', 'zia'], ['walt', 'sadie'], ['walt', 'anubis']];
   const PW_CD = { wave: 16, bolt: 20, freeze: 22, buff: 25, heal: 30, burn: 18, minions: 30, slow: 20, smash: 16, prank: 18,
     madness: 18, prophecy: 26, bear: 24, wrath: 28 };
   const PW_NAMES = { wave: 'Wave', bolt: 'Lightning', freeze: 'Charmspeak', buff: 'Battle Plan', heal: 'Sunlight',
@@ -998,26 +1004,35 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     return low;
   }
 
+  function pairedWith(u) {
+    for (const [a, b] of SYNERGY_PAIRS) {
+      if (u.id === a && save.team.includes(b)) return true;
+      if (u.id === b && save.team.includes(a)) return true;
+    }
+    return false;
+  }
+
   function castPower(u) {
     if (!running || u.dead || u.pwCd > 0) return;
     u.pwCd = PW_CD[u.pw] || 20;
     audio.ensure();
+    const mult = pairedWith(u) ? 2 : 1; // pair synergy: powers double together
     const p = u.pw;
     if (p === 'wave') {
-      for (const m of monsters) damageMonster(m, u.dps * 3, 'rgba(120,210,255,1)');
+      for (const m of monsters) damageMonster(m, u.dps * 3 * mult, 'rgba(120,210,255,1)');
     } else if (p === 'bolt') {
       const low = lowestMonster();
-      if (low) { damageMonster(low, 40 * (1 + wave * 0.5), 'rgba(255,240,150,1)'); low.stun = 1; }
+      if (low) { damageMonster(low, 40 * (1 + wave * 0.5) * mult, 'rgba(255,240,150,1)'); low.stun = mult; }
     } else if (p === 'freeze') {
-      for (const m of monsters) m.frozen = Math.max(m.frozen || 0, 2.5);
+      for (const m of monsters) m.frozen = Math.max(m.frozen || 0, 2.5 * mult);
     } else if (p === 'buff') {
-      teamBuff = 8;
+      teamBuff = 8 * mult;
     } else if (p === 'heal') {
-      for (const o of campers) if (!o.dead) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.5);
+      for (const o of campers) if (!o.dead) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.5 * mult);
     } else if (p === 'burn') {
-      for (const m of monsters) m.burn = 5;
+      for (const m of monsters) m.burn = 5 * mult;
     } else if (p === 'minions') {
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 3 * mult; i++) {
         campers.push({
           id: 'skeleton' + i, name: 'Skeleton', emoji: '💀', x: u.x + (i - 1) * 44, y: u.y - 10,
           dps: 10 * (1 + 0.4 * (lvlOf(u.id) - 1)), hp: 30, maxHp: 30, range: 20, spd: 60, atk: 0.5,
@@ -1025,21 +1040,21 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
         });
       }
     } else if (p === 'slow') {
-      for (const m of monsters) m.slowT = 6;
+      for (const m of monsters) m.slowT = 6 * mult;
     } else if (p === 'smash') {
       const low = lowestMonster();
-      if (low) { damageMonster(low, 400 * (1 + wave * 0.3), 'rgba(255,150,80,1)'); low.stun = 1; }
+      if (low) { damageMonster(low, 400 * (1 + wave * 0.3) * mult, 'rgba(255,150,80,1)'); low.stun = mult; }
     } else if (p === 'prank') {
-      for (const m of monsters) m.reversed = 2;
+      for (const m of monsters) m.reversed = 2 * mult;
     } else if (p === 'madness') {
       // wine frenzy: every monster takes a hit and staggers, intoxicated
       for (const m of monsters) {
-        damageMonster(m, u.dps * 2.5, 'rgba(190,110,255,1)');
-        m.slowT = Math.max(m.slowT || 0, 4);
+        damageMonster(m, u.dps * 2.5 * mult, 'rgba(190,110,255,1)');
+        m.slowT = Math.max(m.slowT || 0, 4 * mult);
       }
     } else if (p === 'prophecy') {
       // the Oracle sees the future: every strike lands critically
-      teamCrit = 6;
+      teamCrit = 6 * mult;
     } else if (p === 'bear') {
       // Frank shifts into a bear: triple damage, double health, heal on transform
       u.bear = 8;
@@ -1049,8 +1064,8 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     } else if (p === 'wrath') {
       // Ares' wrath: every monster takes a huge hit and staggers
       for (const m of monsters) {
-        damageMonster(m, u.dps * 4, 'rgba(255,80,60,1)');
-        m.stun = Math.max(m.stun || 0, 1.5);
+        damageMonster(m, u.dps * 4 * mult, 'rgba(255,80,60,1)');
+        m.stun = Math.max(m.stun || 0, 1.5 * mult);
       }
     }
     audio.riptide();
