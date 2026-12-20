@@ -224,6 +224,11 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
         s.team = s.team.filter((id) => s.chars[id]).slice(0, 3);
         if (!s.team.length) s.team = ['percy'];
         if (typeof s.packsOpened !== 'number') s.packsOpened = 0;
+        // heal old saves that hold a negative wallet from the pre-clamp era
+        if (s.drachmas < 0) {
+          s.drachmas = 0;
+          try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {}
+        }
         return s;
       }
     } catch (e) {}
