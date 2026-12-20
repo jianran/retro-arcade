@@ -241,19 +241,21 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     gaea:      { name: 'Gaea',      hp: 400, dps: 16, speed: 20, dodge: 0,   w: 70, h: 60, pts: 400, color: '#4a7a3a', summoner: true },
   };
   // special drops: click (or touch) to collect
+  // items only drop when one of their owners is battling
   const ITEMS = [
-    { id: 'riptide',    name: 'RIPTIDE!',      emoji: '🗡️', color: 'rgba(140,220,255,0.5)', weight: 28 },
-    { id: 'aegis',      name: 'AEGIS!',        emoji: '🛡️', color: 'rgba(255,214,90,0.5)',  weight: 14 },
-    { id: 'festus',     name: 'FESTUS!',       emoji: '🐉', color: 'rgba(255,120,60,0.5)',  weight: 14 },
+    { id: 'riptide',    name: 'RIPTIDE!',      emoji: '🗡️', color: 'rgba(140,220,255,0.5)', weight: 28, owners: ['percy'] },
+    { id: 'aegis',      name: 'AEGIS!',        emoji: '🛡️', color: 'rgba(255,214,90,0.5)',  weight: 14, owners: ['thalia'] },
+    { id: 'festus',     name: 'FESTUS!',       emoji: '🐉', color: 'rgba(255,120,60,0.5)',  weight: 14, owners: ['leo', 'beckendorf', 'hephaestus'] },
     { id: 'ambrosia',   name: 'AMBROSIA!',     emoji: '🍯', color: 'rgba(255,240,180,0.5)', weight: 10 },
-    { id: 'masterbolt', name: 'MASTER BOLT!',  emoji: '⚡', color: 'rgba(255,255,150,0.5)', weight: 4 },
-    { id: 'fleece',     name: 'GOLDEN FLEECE!', emoji: '🐑', color: 'rgba(255,214,90,0.55)', weight: 12 },
-    { id: 'shoes',      name: "HERMES' SHOES!", emoji: '🪽', color: 'rgba(180,220,255,0.5)', weight: 10 },
-    { id: 'medusa',     name: "MEDUSA'S HEAD!", emoji: '🐍', color: 'rgba(120,200,120,0.5)', weight: 8 },
-    { id: 'trident',    name: "POSEIDON'S TRIDENT!", emoji: '🔱', color: 'rgba(90,180,255,0.55)', weight: 6 },
-    { id: 'cap',        name: "YANKEES CAP!",  emoji: '🧢', color: 'rgba(160,160,200,0.5)', weight: 6 },
+    { id: 'masterbolt', name: 'MASTER BOLT!',  emoji: '⚡', color: 'rgba(255,255,150,0.5)', weight: 4,  owners: ['zeus'] },
+    { id: 'fleece',     name: 'GOLDEN FLEECE!', emoji: '🐑', color: 'rgba(255,214,90,0.55)', weight: 12, owners: ['percy', 'annabeth', 'grover'] },
+    { id: 'shoes',      name: "HERMES' SHOES!", emoji: '🪽', color: 'rgba(180,220,255,0.5)', weight: 10, owners: ['hermes'] },
+    { id: 'medusa',     name: "MEDUSA'S HEAD!", emoji: '🐍', color: 'rgba(120,200,120,0.5)', weight: 8,  owners: ['percy', 'athena'] },
+    { id: 'trident',    name: "POSEIDON'S TRIDENT!", emoji: '🔱', color: 'rgba(90,180,255,0.55)', weight: 6, owners: ['poseidon', 'percy'] },
+    { id: 'cap',        name: "YANKEES CAP!",  emoji: '🧢', color: 'rgba(160,160,200,0.5)', weight: 6,  owners: ['annabeth'] },
     { id: 'nectar',     name: 'NECTAR!',       emoji: '🥤', color: 'rgba(255,180,220,0.5)', weight: 4 },
   ];
+  const dropPool = () => ITEMS.filter((it) => !it.owners || it.owners.some((id) => save.team.includes(id)));
 
   const WAVE_NAMES = {
     1: 'WAVE 1 — HELLHOUNDS AT THE BORDER',
@@ -435,10 +437,13 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       scoreEl.textContent = runScore;
       audio.kill();
       if (Math.random() < 0.10 && !drops.length) {
-        const roll = Math.random() * 100;
-        let item = ITEMS[0], acc = 0;
-        for (const it of ITEMS) { acc += it.weight; if (roll < acc) { item = it; break; } }
-        drops.push({ x: m.x, y: m.y, life: 7, vy: 46, item });
+        const pool = dropPool();
+        if (pool.length) {
+          const roll = Math.random() * pool.reduce((sum, it) => sum + it.weight, 0);
+          let item = pool[0], acc = 0;
+          for (const it of pool) { acc += it.weight; if (roll < acc) { item = it; break; } }
+          drops.push({ x: m.x, y: m.y, life: 7, vy: 46, item });
+        }
       }
     }
   }
@@ -554,16 +559,17 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       }
       if (target) {
         if (best > 30) {
-          if (m.dodge > 0 && best < 95) {
+          if (m.dodge > 0 && best < 120) {
             // try to slip past: weave sideways away from the camper, keep descending
-            const weave = Math.min(sp * 0.9 * m.dodge, 42); // catchable by every camper
+            const weave = Math.min(sp * 0.9 * m.dodge, 52); // catchable by every camper
             m.x += Math.sign(m.x - target.x) * weave * dt;
-            m.y += sp * 0.5 * dt;
+            m.y += sp * 0.45 * dt;
             m.x = Math.max(20, Math.min(W - 20, m.x));
           } else {
-            // close in (can move up or down)
+            // close in (can move up or down), sidestepping as it goes
             m.y += Math.sign(target.y - m.y) * sp * dt;
             m.x += Math.sign(target.x - m.x) * Math.min(sp, Math.abs(target.x - m.x)) * dt;
+            m.x += Math.sin(Date.now() / 180 + (m.zig || 0) * 10) * 26 * dt * Math.min(1, m.dodge + 0.3);
           }
         } else {
           // stand and fight (Aegis shields the campers)
