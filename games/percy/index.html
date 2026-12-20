@@ -254,7 +254,8 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     { id: 'trident',    name: "POSEIDON'S TRIDENT!", emoji: '🔱', color: 'rgba(90,180,255,0.55)', weight: 6, owners: ['poseidon', 'percy'] },
     { id: 'cap',        name: "YANKEES CAP!",  emoji: '🧢', color: 'rgba(160,160,200,0.5)', weight: 6,  owners: ['annabeth'] },
     { id: 'nectar',     name: 'NECTAR!',       emoji: '🥤', color: 'rgba(255,180,220,0.5)', weight: 4 },
-    { id: 'wine',       name: 'WINE BOTTLE!',  emoji: '🍾', color: 'rgba(190,110,255,0.55)', weight: 3, owners: ['dionysus'] },
+    { id: 'wine',       name: 'WINE BOTTLE!',  emoji: '🍾', color: 'rgba(190,110,255,0.55)', weight: 13, owners: ['dionysus'] },
+    { id: 'stygian',    name: 'STYGIAN DAGGER!', emoji: '⚔️', color: 'rgba(150,120,220,0.55)', weight: 8, owners: ['nico'] },
   ];
   const dropPool = () => ITEMS.filter((it) => !it.owners || it.owners.some((id) => save.team.includes(id)));
 
@@ -429,6 +430,11 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       // Mr. D's wine: EVERYONE drinks — full heal for campers and monsters alike
       for (const o of campers) if (!o.dead) o.hp = o.maxHp;
       for (const m of monsters) m.hp = m.maxHp;
+    } else if (it.id === 'stygian') {
+      // Nico's stygian blade: executes the lowest monster and drinks its essence
+      const low = lowestMonster();
+      if (low) { low.hp = 0; damageMonster(low, 1, 'rgba(150,120,220,1)'); }
+      for (const o of campers) if (!o.dead) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.25);
     }
   }
 
