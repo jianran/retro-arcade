@@ -1,0 +1,119 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Camp Half-Blood Roster</title>
+<style>
+:root{
+  /* design plan — neon arcade reference card: dark navy ground, gold + sea-blue light */
+  --bg:#050d1a; --bg2:#0d2540; --surface:#10243d; --surface2:#16324f;
+  --fg:#eaf6ff; --muted:#8fb2d8; --faint:#5c7fa0;
+  --gold:#ffd65a; --sea:#7fd4ff; --line:rgba(127,212,255,.22);
+  --c-common:#9fb4c0; --c-rare:#4a9dff; --c-epic:#c05bff; --c-legendary:#ffa62b; --c-god:#ffe14d;
+  --disp:'Orbitron', system-ui, sans-serif;
+  --body:'Inter', system-ui, -apple-system, sans-serif;
+  color-scheme: dark;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:var(--bg)}
+body{background:radial-gradient(ellipse at 50% 0%, #0d2540 0%, var(--bg) 60%);color:var(--fg);
+  font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-block:48px 72px;}
+.wrap{max-width:1080px;margin:0 auto}
+
+header{margin-bottom:28px}
+.kicker{font-family:var(--disp);font-size:11px;letter-spacing:.32em;color:var(--sea);text-transform:uppercase;margin-bottom:10px}
+h1{font-family:var(--disp);font-weight:800;font-size:clamp(26px,4.5vw,40px);letter-spacing:.06em;
+  text-shadow:0 0 22px rgba(127,212,255,.55);text-wrap:balance}
+.sub{color:var(--muted);margin-top:10px;max-width:56ch}
+
+.tools{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:22px 0 8px}
+.search{flex:1;min-width:220px;max-width:420px;padding:11px 16px;border-radius:22px;border:1px solid var(--line);
+  background:rgba(16,36,61,.85);color:var(--fg);font-family:var(--body);font-size:14px;outline:none}
+.search:focus{border-color:var(--sea);box-shadow:0 0 0 3px rgba(127,212,255,.15)}
+.legend{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-family:var(--disp);font-size:10px;letter-spacing:.12em;padding:6px 12px;border-radius:999px;
+  border:1px solid var(--line);color:var(--muted);cursor:pointer;background:rgba(16,36,61,.6);transition:background .15s,border .15s}
+.chip:hover{background:var(--surface2)}
+.chip.on{border-color:var(--gold);color:var(--gold)}
+
+.tier{margin-top:34px}
+.tier-title{font-family:var(--disp);font-size:15px;letter-spacing:.22em;text-transform:uppercase;
+  display:flex;align-items:baseline;gap:10px;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.tier-title .cnt{color:var(--muted);font-size:11px;letter-spacing:.1em}
+.r-common{color:var(--c-common)} .r-rare{color:var(--c-rare)} .r-epic{color:var(--c-epic)}
+.r-legendary{color:var(--c-legendary)} .r-god{color:var(--c-god)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}
+.card{background:linear-gradient(180deg,var(--surface) 0%,var(--bg2) 100%);border:1px solid var(--line);
+  border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:5px;min-width:0;
+  transition:transform .12s,border .12s}
+.card:hover{transform:translateY(-2px);border-color:rgba(127,212,255,.45)}
+.card .em{font-size:30px;line-height:1}
+.card .nm{font-family:var(--disp);font-weight:700;font-size:13px;letter-spacing:.05em;color:var(--fg);overflow-wrap:anywhere}
+.card .pw{color:var(--gold);font-weight:700;font-size:13px;overflow-wrap:anywhere}
+.card .ds{color:var(--muted);font-size:12px}
+
+.synergy{margin-top:44px}
+.synergy h2{font-family:var(--disp);font-size:15px;letter-spacing:.22em;text-transform:uppercase;color:var(--fg);
+  margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.syn-row{display:flex;flex-wrap:wrap;gap:10px}
+.syn{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;padding:10px 14px;font-size:13px}
+.syn .s-em{color:var(--fg);font-weight:700}
+.syn .s-x{font-family:var(--disp);color:var(--gold);font-size:11px;letter-spacing:.08em;margin-left:auto}
+.syn.trio{border-color:rgba(255,225,77,.45)}
+.empty{display:none;color:var(--muted);margin-top:26px}
+.no-results .grid{display:none}
+@media (max-width:430px){.grid{grid-template-columns:1fr 1fr}.card{gap:3px}.card .em{font-size:24px}}
+</style>
+<div class="wrap">
+  <header>
+    <div class="kicker">Camp Half-Blood Defense</div>
+    <h1>The Roster &amp; Their Powers</h1>
+    <p class="sub">39 collectible campers — click a card in the game to add it to your three-camper team. Power names come from the in-game power bar; pairs below double each other's powers, and the Big Three quintuple.</p>
+  </header>
+  <div class="tools">
+    <input class="search" id="q" type="search" placeholder="Search a camper…" aria-label="Search campers">
+    <div class="legend" id="legend">
+      <span class="chip on" data-r="all">All</span>
+<span class="chip" data-r="common">Common</span><span class="chip" data-r="rare">Rare</span><span class="chip" data-r="epic">Epic</span><span class="chip" data-r="legendary">Legendary</span><span class="chip" data-r="god">God</span>
+    </div>
+  </div>
+<section class="tier" data-tier="common"><h2 class="tier-title r-common">Common <span class="cnt">7</span></h2><div class="grid"><div class="card"><div class="em">🌊</div><div class="nm">Percy Jackson</div><div class="pw">Wave</div><div class="ds">Wide reach, water surge</div></div><div class="card"><div class="em">🗡️</div><div class="nm">Annabeth Chase</div><div class="pw">Battle Plan</div><div class="ds">Very fast, quick strikes</div></div><div class="card"><div class="em">🐐</div><div class="nm">Grover Underwood</div><div class="pw">Entangle</div><div class="ds">Aura slows monsters</div></div><div class="card"><div class="em">⚔️</div><div class="nm">Clarisse La Rue</div><div class="pw">Battle Plan</div><div class="ds">Heavy slow hits, tanky</div></div><div class="card"><div class="em">🔨</div><div class="nm">Charles Beckendorf</div><div class="pw">Hammer Toss</div><div class="ds">Heavy hammer strikes</div></div><div class="card"><div class="em">💋</div><div class="nm">Silena Beauregard</div><div class="pw">Charmspeak</div><div class="ds">Beauty slows monsters</div></div><div class="card"><div class="em">🃏</div><div class="nm">Travis & Connor Stoll</div><div class="pw">Prank</div><div class="ds">Fast prankster strikes</div></div></div></section><section class="tier" data-tier="rare"><h2 class="tier-title r-rare">Rare <span class="cnt">5</span></h2><div class="grid"><div class="card"><div class="em">⚡</div><div class="nm">Thalia Grace</div><div class="pw">Lightning</div><div class="ds">Lightning chains</div></div><div class="card"><div class="em">🔥</div><div class="nm">Leo Valdez</div><div class="pw">Firestorm</div><div class="ds">Fire splash</div></div><div class="card"><div class="em">🎤</div><div class="nm">Piper McLean</div><div class="pw">Charmspeak</div><div class="ds">Charmspeak freezes</div></div><div class="card"><div class="em">🐻</div><div class="nm">Frank Zhang</div><div class="pw">Bear Form</div><div class="ds">Slow but mighty tank</div></div><div class="card"><div class="em">🐴</div><div class="nm">Chiron</div><div class="pw">Battle Plan</div><div class="ds">Mentor: trains and heals</div></div></div></section><section class="tier" data-tier="epic"><h2 class="tier-title r-epic">Epic <span class="cnt">5</span></h2><div class="grid"><div class="card"><div class="em">💀</div><div class="nm">Nico di Angelo</div><div class="pw">Skeleton Army</div><div class="ds">Shadow chains, shadow step</div></div><div class="card"><div class="em">💎</div><div class="nm">Hazel Levesque</div><div class="pw">Firestorm</div><div class="ds">Gem barrage</div></div><div class="card"><div class="em">☀️</div><div class="nm">Will Solace</div><div class="pw">Sunlight</div><div class="ds">Heals nearby campers</div></div><div class="card"><div class="em">🏺</div><div class="nm">Rachel Elizabeth Dare</div><div class="pw">Prophecy</div><div class="ds">The Oracle sees every weakness</div></div><div class="card"><div class="em">💊</div><div class="nm">Jaz</div><div class="pw">Sunlight</div><div class="ds">The Brooklyn House healer</div></div></div></section><section class="tier" data-tier="legendary"><h2 class="tier-title r-legendary">Legendary <span class="cnt">6</span></h2><div class="grid"><div class="card"><div class="em">🌪️</div><div class="nm">Jason Grace</div><div class="pw">Lightning</div><div class="ds">Fast storm and lightning</div></div><div class="card"><div class="em">🍇</div><div class="nm">Mr. D (Dionysus)</div><div class="pw">Bacchus’ Frenzy</div><div class="ds">God of wine — reluctantly powerful</div></div><div class="card"><div class="em">🦅</div><div class="nm">Carter Kane</div><div class="pw">Hammer Toss</div><div class="ds">Host of Horus — warrior magician</div></div><div class="card"><div class="em">✨</div><div class="nm">Sadie Kane</div><div class="pw">Bacchus’ Frenzy</div><div class="ds">Host of Isis — chaotic magic</div></div><div class="card"><div class="em">⏳</div><div class="nm">Walt Stone</div><div class="pw">Bacchus’ Frenzy</div><div class="ds">Charm-maker — doubles with Sadie or Anubis</div></div><div class="card"><div class="em">🔥</div><div class="nm">Zia Rashid</div><div class="pw">Firestorm</div><div class="ds">Host of Ra — doubles with Carter</div></div></div></section><section class="tier" data-tier="god"><h2 class="tier-title r-god">God <span class="cnt">16</span></h2><div class="grid"><div class="card"><div class="em">⚡</div><div class="nm">Zeus</div><div class="pw">Lightning</div><div class="ds">King of the gods, lord of the sky</div></div><div class="card"><div class="em">🔱</div><div class="nm">Poseidon</div><div class="pw">Wave</div><div class="ds">God of the seas</div></div><div class="card"><div class="em">👑</div><div class="nm">Hera</div><div class="pw">Battle Plan</div><div class="ds">Queen of Olympus</div></div><div class="card"><div class="em">🌾</div><div class="nm">Demeter</div><div class="pw">Entangle</div><div class="ds">Goddess of the harvest</div></div><div class="card"><div class="em">🦉</div><div class="nm">Athena</div><div class="pw">Battle Plan</div><div class="ds">Goddess of wisdom and battle</div></div><div class="card"><div class="em">☀️</div><div class="nm">Apollo</div><div class="pw">Sunlight</div><div class="ds">God of the sun and healing</div></div><div class="card"><div class="em">🏹</div><div class="nm">Artemis</div><div class="pw">Hunt</div><div class="ds">Goddess of the hunt</div></div><div class="card"><div class="em">🛡️</div><div class="nm">Ares</div><div class="pw">Wrath</div><div class="ds">God of war</div></div><div class="card"><div class="em">⚒️</div><div class="nm">Hephaestus</div><div class="pw">Firestorm</div><div class="ds">God of the forge</div></div><div class="card"><div class="em">🕊️</div><div class="nm">Aphrodite</div><div class="pw">Beauty</div><div class="ds">Goddess of love</div></div><div class="card"><div class="em">🪽</div><div class="nm">Hermes</div><div class="pw">Prank</div><div class="ds">Messenger of the gods, fastest of all</div></div><div class="card"><div class="em">📖</div><div class="nm">Thoth</div><div class="pw">Prophecy</div><div class="ds">God of wisdom and magic</div></div><div class="card"><div class="em">🦁</div><div class="nm">Bes</div><div class="pw">Sunlight</div><div class="ds">God of protection — guardian dwarf</div></div><div class="card"><div class="em">🐱</div><div class="nm">Bast</div><div class="pw">Lightning</div><div class="ds">Cat goddess — swift and deadly</div></div><div class="card"><div class="em">🖤</div><div class="nm">Anubis</div><div class="pw">Wrath</div><div class="ds">God of death — doubles with Walt</div></div><div class="card"><div class="em">🌑</div><div class="nm">Hades</div><div class="pw">Wrath</div><div class="ds">God of the dead — x5 with Zeus and Poseidon</div></div></div></section>
+  <section class="synergy">
+    <h2>Power Synergies</h2>
+    <div class="syn-row">
+<div class="syn"><span class="s-em">Carter</span>+<span class="s-em">Zia</span><span class="s-x">×2</span></div><div class="syn"><span class="s-em">Walt</span>+<span class="s-em">Sadie</span><span class="s-x">×2</span></div><div class="syn"><span class="s-em">Walt</span>+<span class="s-em">Anubis</span><span class="s-x">×2</span></div><div class="syn"><span class="s-em">Percy</span>+<span class="s-em">Annabeth</span><span class="s-x">×2</span></div><div class="syn"><span class="s-em">Hazel</span>+<span class="s-em">Frank</span><span class="s-x">×2</span></div><div class="syn"><span class="s-em">Will</span>+<span class="s-em">Nico</span><span class="s-x">×2</span></div><div class="syn"><span class="s-em">Beckendorf</span>+<span class="s-em">Silena</span><span class="s-x">×2</span></div><div class="syn trio"><span class="s-em">Zeus + Poseidon + Hades</span><span class="s-x">×5</span></div>
+    </div>
+  </section>
+  <p class="empty" id="empty">No campers match — try another search.</p>
+</div>
+<script>
+(function(){
+  var q=document.getElementById('q'),legend=document.getElementById('legend');
+  var current='all';
+  function apply(){
+    var term=q.value.trim().toLowerCase();
+    var any=false;
+    document.querySelectorAll('.tier').forEach(function(t){
+      var r=t.dataset.tier;
+      var showTier=current==='all'||current===r;
+      var shown=0;
+      t.querySelectorAll('.card').forEach(function(c){
+        var hit=showTier&&(c.textContent.toLowerCase().indexOf(term)!==-1);
+        c.style.display=hit?'':'none';
+        if(hit)shown++;
+      });
+      t.style.display=shown?'':'none';
+      if(shown)any=true;
+    });
+    document.getElementById('empty').style.display=any?'none':'block';
+  }
+  q.addEventListener('input',apply);
+  legend.addEventListener('click',function(e){
+    var chip=e.target.closest('.chip');if(!chip)return;
+    legend.querySelectorAll('.chip').forEach(function(c){c.classList.toggle('on',c===chip)});
+    current=chip.dataset.r;apply();
+  });
+})();
+</script>

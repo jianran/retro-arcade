@@ -31,6 +31,10 @@ h1 { font-size: 32px; letter-spacing: 1px; color: #7fd4ff; text-shadow: 0 0 18px
 .char.sel { border-color: #ffd65a; box-shadow: 0 0 14px rgba(255, 214, 90, 0.5); }
 .char .teamtick { font-size: 10px; font-weight: 800; color: #ffd65a; margin-top: 2px; }
 #teamHint { font-size: 13px; font-weight: 700; color: #ffd65a; margin-bottom: 6px; }
+#rosterLink { display: inline-block; font-size: 12px; font-weight: 700; color: #7fd4ff;
+  text-decoration: none; border: 1px solid rgba(127, 212, 255, 0.4); border-radius: 16px;
+  padding: 6px 14px; margin-bottom: 10px; transition: background 0.12s; }
+#rosterLink:hover { background: rgba(30, 50, 100, 0.95); }
 .char .em { font-size: 26px; }
 .char .nm { font-weight: 800; font-size: 11px; margin: 2px 0; }
 .char .lv { font-size: 11px; font-weight: 700; color: #ffd65a; }
@@ -67,6 +71,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   <div id="camp">
     <div id="wallet">🪙 0</div>
     <div id="teamHint"></div>
+    <a id="rosterLink" href="roster.html" target="_blank" rel="noopener">📋 View the roster &amp; powers</a>
     <div id="roster"></div>
     <button class="btn primary" id="packBtn">🎁 Buy pack — 100 🪙</button>
     <button class="btn" id="fightBtn">⚔️ Fight at the border!</button>
