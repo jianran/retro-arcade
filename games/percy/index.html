@@ -74,6 +74,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     <a id="rosterLink" href="roster.html?v=8" target="_blank" rel="noopener">📋 View the roster &amp; powers</a>
     <div id="roster"></div>
     <button class="btn primary" id="packBtn">🎁 Buy pack — 100 🪙</button>
+    <button class="btn primary" id="packTenBtn">🎁 Buy 10 — 1000 🪙 (3 epics+ guaranteed)</button>
     <button class="btn" id="fightBtn">⚔️ Fight at the border!</button>
     <button class="btn" id="resetBtn">🗑️ Reset save</button>
     <div id="packMsg"></div>
@@ -102,7 +103,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   'use strict';
   const $ = (s) => document.querySelector(s);
   const campEl = $('#camp'), battleEl = $('#battle'), rosterEl = $('#roster'),
-        walletEl = $('#wallet'), packBtn = $('#packBtn'), fightBtn = $('#fightBtn'),
+        walletEl = $('#wallet'), packBtn = $('#packBtn'), packTenBtn = $('#packTenBtn'), fightBtn = $('#fightBtn'),
         packMsg = $('#packMsg'), teamHintEl = $('#teamHint'), cv = $('#cv'), g = cv.getContext('2d'),
         scoreEl = $('#score'), waveEl = $('#wave'), hpEl = $('#hp'), aliveEl = $('#alive'),
         endEl = $('#end'), rankEl = $('#rank'), flavorEl = $('#flavor'), campBtn = $('#campBtn');
@@ -267,21 +268,18 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     }
     walletEl.textContent = '🪙 ' + save.drachmas;
     packBtn.disabled = save.drachmas < PACK_COST;
+    packTenBtn.disabled = save.drachmas < PACK_COST * 10;
     teamHintEl.textContent = '⚔️ Team: ' + save.team.length + '/3 campers — click cards to pick';
   }
 
-  function buyPack() {
-    if (save.drachmas < PACK_COST) return;
-    save.drachmas -= PACK_COST;
+  const isEpicPlus = (r) => r === 'epic' || r === 'legendary' || r === 'god';
+
+  function openPack() {
+    // returns { kind:'empty' } or { kind:'new'|'dup', camper, rarity }
     const opened = save.packsOpened || 0;
     save.packsOpened = opened + 1;
-    persist();
     // the first three packs are always lucky — never empty
-    if (opened >= 3 && Math.random() < PACK_BUST) {
-      packMsg.textContent = '💨 Empty pack! No new camper this time — the gods are fickle.';
-      renderRoster();
-      return;
-    }
+    if (opened >= 3 && Math.random() < PACK_BUST) return { kind: 'empty' };
     const roll = Math.random() * 100;
     let rarity = 'common', acc = 0;
     for (const [r, p] of Object.entries(PACK_ODDS)) { acc += p; if (roll < acc) { rarity = r; break; } }
@@ -289,10 +287,51 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     const pick = pool[Math.floor(Math.random() * pool.length)];
     const ownedBefore = lvlOf(pick.id);
     save.chars[pick.id] = (save.chars[pick.id] || 0) + 1;
+    return { kind: ownedBefore ? 'dup' : 'new', camper: pick, rarity };
+  }
+
+  function buyPack() {
+    if (save.drachmas < PACK_COST) return;
+    save.drachmas -= PACK_COST;
     persist();
-    packMsg.textContent = ownedBefore
-      ? pick.emoji + ' Duplicate! ' + pick.name + ' leveled up to Lv ' + save.chars[pick.id] + '!'
-      : pick.emoji + ' NEW: ' + pick.name + ' (' + rarity + ')!';
+    const res = openPack();
+    if (res.kind === 'empty') {
+      packMsg.textContent = '💨 Empty pack! No new camper this time — the gods are fickle.';
+    } else {
+      packMsg.textContent = res.kind === 'new'
+        ? res.camper.emoji + ' NEW: ' + res.camper.name + ' (' + res.rarity + ')!'
+        : res.camper.emoji + ' Duplicate! ' + res.camper.name + ' leveled up to Lv ' + save.chars[res.camper.id] + '!';
+    }
+    renderRoster();
+  }
+
+  function buyTenPacks() {
+    if (save.drachmas < PACK_COST * 10) return;
+    save.drachmas -= PACK_COST * 10;
+    persist();
+    const results = [];
+    for (let i = 0; i < 10; i++) results.push(openPack());
+    // guarantee: at least 3 pulls are epic or better
+    let epicPlus = results.filter((r) => r.rarity && isEpicPlus(r.rarity)).length;
+    let upgraded = 0;
+    if (epicPlus < 3) {
+      for (let i = 0; i < results.length && epicPlus < 3; i++) {
+        const r = results[i];
+        if (r.kind === 'empty' || (r.rarity && isEpicPlus(r.rarity))) continue;
+        const pool = ROSTER.filter((c) => c.rarity === 'epic');
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        const ownedBefore = lvlOf(pick.id);
+        save.chars[pick.id] = (save.chars[pick.id] || 0) + 1;
+        results[i] = { kind: ownedBefore ? 'dup' : 'new', camper: pick, rarity: 'epic' };
+        epicPlus++; upgraded++;
+      }
+    }
+    const news = results.filter((r) => r.kind === 'new').length;
+    const dups = results.filter((r) => r.kind === 'dup').length;
+    const empties = results.filter((r) => r.kind === 'empty').length;
+    packMsg.textContent = '🎁 10 packs: ' + news + ' new, ' + dups + ' dups, ' + empties + ' empty'
+      + (upgraded ? ' — pity added ' + upgraded + ' epic(s) to hit the 3-epic guarantee!' : ' — 3 epics+ inside!');
+    persist();
     renderRoster();
   }
 
@@ -1210,6 +1249,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   });
 
   packBtn.addEventListener('click', () => { audio.ensure(); audio.pack(); buyPack(); });
+  packTenBtn.addEventListener('click', () => { audio.ensure(); audio.pack(); buyTenPacks(); });
   fightBtn.addEventListener('click', startRun);
   campBtn.addEventListener('click', () => {
     battleEl.style.display = 'none';
