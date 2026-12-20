@@ -102,6 +102,12 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     { id: 'hazel',    name: 'Hazel Levesque',   emoji: '💎', rarity: 'epic',      dps: 14, hp: 44, range: 26, spd: 56, atk: 0.55, splash: 55, desc: 'Gem barrage' },
     { id: 'will',     name: 'Will Solace',      emoji: '☀️', rarity: 'epic',      dps: 8,  hp: 44, range: 24, spd: 60, atk: 0.5,  heal: true, desc: 'Heals nearby campers' },
     { id: 'jason',    name: 'Jason Grace',      emoji: '🌪️', rarity: 'legendary', dps: 18, hp: 60, range: 40, spd: 72, atk: 0.4,  chain: 3, desc: 'Fast storm and lightning' },
+    { id: 'chiron',   name: 'Chiron',           emoji: '🐴', rarity: 'rare',      dps: 12, hp: 60, range: 28, spd: 66, atk: 0.5,  heal: true, desc: 'Mentor: trains and heals' },
+    { id: 'beckendorf', name: 'Charles Beckendorf', emoji: '🔨', rarity: 'common', dps: 14, hp: 64, range: 20, spd: 50, atk: 0.75, desc: 'Heavy hammer strikes' },
+    { id: 'silena',   name: 'Silena Beauregard', emoji: '💋', rarity: 'common',   dps: 7,  hp: 42, range: 24, spd: 60, atk: 0.5,  slow: true, desc: 'Beauty slows monsters' },
+    { id: 'stolls',   name: 'Travis & Connor Stoll', emoji: '🃏', rarity: 'common', dps: 8, hp: 38, range: 22, spd: 74, atk: 0.4, chain: 1, desc: 'Fast prankster strikes' },
+    { id: 'rachel',   name: 'Rachel Elizabeth Dare', emoji: '🏺', rarity: 'epic',  dps: 10, hp: 44, range: 26, spd: 62, atk: 0.45, splash: 45, desc: 'The Oracle sees every weakness' },
+    { id: 'dionysus', name: 'Mr. D (Dionysus)', emoji: '🍇', rarity: 'legendary', dps: 20, hp: 66, range: 36, spd: 64, atk: 0.5, chain: 3, desc: 'God of wine — reluctantly powerful' },
   ];
   const PACK_COST = 100;
   const PACK_ODDS = { common: 55, rare: 30, epic: 12, legendary: 3 };
@@ -168,6 +174,9 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     fury:      { name: 'Fury',      hp: 18, dps: 6,  speed: 60, dodge: 0.85, w: 42, h: 38, pts: 25, color: '#5a2a6a' },
     cyclops:   { name: 'Cyclops',   hp: 26, dps: 8,  speed: 32, dodge: 0,   w: 50, h: 48, pts: 30, color: '#c8953d' },
     minotaur:  { name: 'Minotaur',  hp: 70, dps: 12, speed: 26, dodge: 0,   w: 60, h: 58, pts: 250, color: '#5e4422' },
+    judge:     { name: 'Judge of the Dead', hp: 60, dps: 12, speed: 30, dodge: 0, w: 46, h: 46, pts: 200, color: '#7a8aa0', healAura: true },
+    kronos:    { name: 'Kronos',    hp: 150, dps: 20, speed: 26, dodge: 0,   w: 66, h: 64, pts: 400, color: '#8a7a2a', timeAura: true },
+    gaea:      { name: 'Gaea',      hp: 400, dps: 16, speed: 20, dodge: 0,   w: 70, h: 60, pts: 800, color: '#4a7a3a', summoner: true },
   };
   const WAVE_NAMES = {
     1: 'WAVE 1 — HELLHOUNDS AT THE BORDER',
@@ -176,6 +185,9 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     4: 'WAVE 4 — DRACAENAE',
     5: 'WAVE 5 — ALECTO\u2019S FURIES',
     6: 'WAVE 6 — THE MINOTAUR',
+    8: 'WAVE 8 — THE COURT OF THE DEAD',
+    10: 'WAVE 10 — KRONOS, THE LORD OF TIME',
+    12: 'WAVE 12 — GAEA, THE EARTH MOTHER',
   };
 
   let running = false, runScore = 0, camp = 3, wave = 0;
@@ -231,9 +243,19 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
         const type = pool[Math.floor(Math.random() * (n > 8 ? pool.length : 5))];
         mk(type, i * (0.9 - Math.min(0.55, n * 0.02)));
       }
-      // from wave 8 the Minotaur joins the endless grind (2 from wave 12)
-      const minotaurs = n >= 12 ? 2 : 1;
-      for (let i = 0; i < minotaurs; i++) mk('minotaur', 0.2 + i * 2.5);
+      // boss rotation from wave 8: Court of the Dead, then Kronos, then Gaea, cycling
+      // boss waves carry fewer regular monsters so the boss itself is the fight
+      const cycle = (n - 8) % 6;
+      if (cycle === 0) {
+        list.splice(0, 3); // trim the crowd
+        mk('judge', 0.2); mk('judge', 1.6); mk('judge', 3.0);
+      } else if (cycle === 2) {
+        list.splice(0, 4);
+        mk('kronos', 0.3);
+      } else if (cycle === 4) {
+        list.splice(0, 4);
+        mk('gaea', 0.3);
+      }
     }
     return list;
   }
@@ -254,6 +276,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     // early waves cluster toward the middle so a lone camper can hold the line
     const lane = wave <= 2 ? 0.2 + Math.random() * 0.6 : 0.1 + Math.random() * 0.8;
     monsters.push(Object.assign({}, TYPES[t.type], {
+      type: t.type,
       x: 40 + lane * (W - 80), y: -40,
       hp: scaleM(TYPES[t.type].hp, wave), maxHp: scaleM(TYPES[t.type].hp, wave),
       dps: scaleD(TYPES[t.type].dps, wave), pts: ptsAt(TYPES[t.type].pts, wave),
@@ -305,6 +328,30 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
         spawnTimer = s.delay;
       }
     }
+    // boss auras: judges heal nearby monsters, Kronos' time aura slows camper attacks
+    for (const m of monsters) {
+      if (m.dead) continue;
+      if (m.healAura) {
+        for (const o of monsters) {
+          if (o.dead || o === m) continue;
+          if (Math.hypot(o.x - m.x, o.y - m.y) < 85) o.hp = Math.min(o.maxHp, o.hp + 3 * dt);
+        }
+      }
+      if (m.summoner) {
+        m.summonT = (m.summonT || 0) - dt;
+        if (m.summonT <= 0) {
+          m.summonT = 5;
+          monsters.push(Object.assign({}, TYPES.hellhound, {
+            type: 'hellhound',
+            x: Math.max(30, Math.min(W - 30, m.x + (Math.random() * 60 - 30))), y: m.y - 20,
+            hp: scaleM(TYPES.hellhound.hp, wave), maxHp: scaleM(TYPES.hellhound.hp, wave),
+            dps: scaleD(TYPES.hellhound.dps, wave), pts: ptsAt(TYPES.hellhound.pts, wave),
+            speed: TYPES.hellhound.speed * speedMult(wave),
+            zig: Math.random() * 7, atkCd: 0,
+          }));
+        }
+      }
+    }
     // campers: auras, healing, charmspeak
     for (const u of campers) {
       if (u.dead) continue;
@@ -325,7 +372,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     // monsters: freeze, move, attack
     for (const m of monsters) {
       if (m.dead) continue;
-      if (m.frozen) { m.frozen -= dt; continue; }
+      if (m.frozen > 0) { m.frozen -= dt; if (m.frozen < 0) m.frozen = 0; continue; }
       // slowed by Grover's aura
       let sp = m.speed;
       for (const u of campers) {
@@ -375,16 +422,28 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     // campers: attack
     for (const u of campers) {
       if (u.dead) continue;
-      u.atkCd -= dt;
+      // Kronos' time aura slows attack cooldowns for campers near him
+      let timeSlow = 1;
+      for (const m of monsters) {
+        if (!m.dead && m.timeAura && Math.hypot(m.x - u.x, m.y - u.y) < 100) { timeSlow = 0.6; break; }
+      }
+      u.atkCd -= dt * timeSlow;
       // rally: everyone fights the clicked monster until it dies
       let target = focusMonster && !focusMonster.dead ? focusMonster : null;
       let best = target ? Math.hypot(target.x - u.x, target.y - u.y) : 9999;
       if (!target) {
-        // threat priority: the lowest monster (closest to the border) is the team's target
+        // a monster deep in the field pulls a 4-camper response squad
         let danger = null;
         for (const m of monsters) if (m.y > 300 && (!danger || m.y > danger.y)) danger = m;
-        if (danger) { target = danger; best = Math.hypot(danger.x - u.x, danger.y - u.y); }
-        else {
+        if (danger) {
+          const squad = campers
+            .filter((o) => !o.dead)
+            .sort((a, b) => Math.hypot(a.x - danger.x, a.y - danger.y) - Math.hypot(b.x - danger.x, b.y - danger.y))
+            .slice(0, 4);
+          if (squad.includes(u)) { target = danger; best = Math.hypot(danger.x - u.x, danger.y - u.y); }
+        }
+        if (!target) {
+          // otherwise each camper covers its own nearest monster, spreading the line
           for (const m of monsters) {
             const d = Math.hypot(m.x - u.x, m.y - u.y);
             if (d < best) { best = d; target = m; }
@@ -393,9 +452,12 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       }
       if (target) {
         if (best > u.range) {
-          // chase the monster (up or down) at this camper's own speed
+          // chase the monster (up or down) at this camper's full speed —
+          // min(spd, gap) used to slow campers near the target, letting a
+          // 42px/s weave hold them just outside attack range forever
           u.y += Math.sign(target.y - u.y) * u.spd * dt;
-          u.x += Math.sign(target.x - u.x) * Math.min(u.spd, Math.abs(target.x - u.x)) * dt;
+          u.x += Math.sign(target.x - u.x) * u.spd * dt;
+          if (Math.abs(target.x - u.x) < u.spd * dt) u.x = target.x;
           u.y = Math.max(CAMP_LINE, Math.min(BORDER - 20, u.y));
         } else if (u.atkCd <= 0) {
           u.atkCd = u.atk;
@@ -575,6 +637,36 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       g.beginPath(); g.moveTo(9, -16); g.lineTo(14, -28); g.lineTo(4, -18); g.closePath(); g.fill();
       g.fillStyle = '#ff5a2a';
       g.beginPath(); g.arc(-5, -6, 3, 0, 7); g.fill(); g.beginPath(); g.arc(5, -6, 3, 0, 7); g.fill();
+    } else if (m.type === 'judge') {
+      // robed skeleton judge with a gavel
+      g.fillStyle = '#3a3f4a'; g.beginPath(); g.ellipse(0, 2, w * 0.36, h * 0.42, 0, 0, 7); g.fill();
+      g.fillStyle = '#d8dce2'; g.beginPath(); g.arc(0, -8, w * 0.2, 0, 7); g.fill();
+      g.fillStyle = '#000';
+      g.beginPath(); g.arc(-5, -9, 2.5, 0, 7); g.fill(); g.beginPath(); g.arc(5, -9, 2.5, 0, 7); g.fill();
+      g.strokeStyle = '#c9b46a'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(10, -6); g.lineTo(16, -18); g.stroke();
+      g.fillStyle = '#c9b46a'; g.beginPath(); g.arc(17, -19, 3, 0, 7); g.fill();
+    } else if (m.type === 'kronos') {
+      // golden titan lord with a dark crown
+      g.fillStyle = '#6e5f1e'; g.beginPath(); g.ellipse(0, 0, w * 0.4, h * 0.45, 0, 0, 7); g.fill();
+      g.fillStyle = '#8a7a2a'; g.beginPath(); g.arc(0, -8, w * 0.24, 0, 7); g.fill();
+      g.fillStyle = '#2a2a2a';
+      g.beginPath(); g.moveTo(-14, -20); g.lineTo(-10, -30); g.lineTo(-4, -22); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(4, -22); g.lineTo(10, -30); g.lineTo(14, -20); g.closePath(); g.fill();
+      g.fillStyle = '#ffd65a';
+      g.beginPath(); g.arc(-6, -7, 3, 0, 7); g.fill(); g.beginPath(); g.arc(6, -7, 3, 0, 7); g.fill();
+    } else if (m.type === 'gaea') {
+      // the earth mother: a great mound with a sleeping face and vines
+      g.fillStyle = '#3a5a2a'; g.beginPath(); g.ellipse(0, 4, w * 0.42, h * 0.4, 0, 0, 7); g.fill();
+      g.fillStyle = '#4a7a3a'; g.beginPath(); g.arc(0, -2, w * 0.3, 0, 7); g.fill();
+      g.strokeStyle = '#5a9a45'; g.lineWidth = 3;
+      for (const s of [-1, 1]) {
+        g.beginPath(); g.moveTo(s * 10, -2); g.quadraticCurveTo(s * 22, -14 + Math.sin(t * 2) * 3, s * 26, -24); g.stroke();
+      }
+      g.fillStyle = '#1e2a14';
+      g.beginPath(); g.arc(-7, -3, 2.5, 0, 7); g.fill(); g.beginPath(); g.arc(7, -3, 2.5, 0, 7); g.fill();
+      g.strokeStyle = '#1e2a14'; g.lineWidth = 2;
+      g.beginPath(); g.arc(0, 2, 6, 0.2, Math.PI - 0.2); g.stroke();
     } else {
       // campers: round hero disc with emoji
       g.fillStyle = isMonster ? '#555' : '#1d4a72';
