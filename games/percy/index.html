@@ -32,7 +32,7 @@ h1 { font-size: 32px; letter-spacing: 1px; color: #7fd4ff; text-shadow: 0 0 18px
 .char .nm { font-weight: 800; font-size: 11px; margin: 2px 0; }
 .char .lv { font-size: 11px; font-weight: 700; color: #ffd65a; }
 .char .rt { font-size: 10px; font-weight: 700; }
-.r-common { color: #9fb4c0; } .r-rare { color: #4a9dff; } .r-epic { color: #c05bff; } .r-legendary { color: #ffa62b; }
+.r-common { color: #9fb4c0; } .r-rare { color: #4a9dff; } .r-epic { color: #c05bff; } .r-legendary { color: #ffa62b; } .r-god { color: #ffe14d; }
 #packMsg { min-height: 20px; font-size: 14px; font-weight: 700; margin-top: 6px; }
 
 #battle { display: none; }
@@ -119,14 +119,25 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     { id: 'stolls',   name: 'Travis & Connor Stoll', emoji: '🃏', rarity: 'common', dps: 8, hp: 38, range: 22, spd: 74, atk: 0.4, pw: 'prank',  chain: 1, desc: 'Fast prankster strikes' },
     { id: 'rachel',   name: 'Rachel Elizabeth Dare', emoji: '🏺', rarity: 'epic',  dps: 10, hp: 44, range: 26, spd: 62, atk: 0.45, pw: 'prophecy', splash: 45, desc: 'The Oracle sees every weakness' },
     { id: 'dionysus', name: 'Mr. D (Dionysus)', emoji: '🍇', rarity: 'legendary', dps: 20, hp: 66, range: 36, spd: 64, atk: 0.5, pw: 'madness', chain: 3, desc: 'God of wine — reluctantly powerful' },
+    { id: 'zeus',     name: 'Zeus',            emoji: '⚡', rarity: 'god', dps: 30, hp: 90,  range: 44, spd: 70, atk: 0.35, pw: 'bolt',  chain: 4, desc: 'King of the gods, lord of the sky' },
+    { id: 'poseidon', name: 'Poseidon',        emoji: '🔱', rarity: 'god', dps: 28, hp: 95,  range: 40, spd: 66, atk: 0.4,  pw: 'wave',  desc: 'God of the seas' },
+    { id: 'hera',     name: 'Hera',            emoji: '👑', rarity: 'god', dps: 22, hp: 100, range: 30, spd: 58, atk: 0.5,  pw: 'buff',  desc: 'Queen of Olympus' },
+    { id: 'demeter',  name: 'Demeter',         emoji: '🌾', rarity: 'god', dps: 20, hp: 90,  range: 30, spd: 58, atk: 0.5,  pw: 'slow',  heal: true, desc: 'Goddess of the harvest' },
+    { id: 'athena',   name: 'Athena',          emoji: '🦉', rarity: 'god', dps: 26, hp: 80,  range: 34, spd: 70, atk: 0.35, pw: 'buff',  desc: 'Goddess of wisdom and battle' },
+    { id: 'apollo',   name: 'Apollo',          emoji: '☀️', rarity: 'god', dps: 24, hp: 80,  range: 32, spd: 66, atk: 0.45, pw: 'heal',  heal: true, desc: 'God of the sun and healing' },
+    { id: 'artemis',  name: 'Artemis',         emoji: '🏹', rarity: 'god', dps: 30, hp: 70,  range: 44, spd: 76, atk: 0.35, pw: 'smash', pwName: "Hunt's Arrow", desc: 'Goddess of the hunt' },
+    { id: 'ares',     name: 'Ares',            emoji: '🛡️', rarity: 'god', dps: 32, hp: 100, range: 24, spd: 60, atk: 0.5,  pw: 'wrath', desc: 'God of war' },
+    { id: 'hephaestus', name: 'Hephaestus',    emoji: '⚒️', rarity: 'god', dps: 24, hp: 92,  range: 28, spd: 52, atk: 0.6,  pw: 'burn',  desc: 'God of the forge' },
+    { id: 'aphrodite', name: 'Aphrodite',      emoji: '🕊️', rarity: 'god', dps: 20, hp: 76,  range: 30, spd: 64, atk: 0.45, pw: 'freeze', pwName: "Beauty's Charm", desc: 'Goddess of love' },
+    { id: 'hermes',   name: 'Hermes',          emoji: '🪽', rarity: 'god', dps: 24, hp: 72,  range: 26, spd: 88, atk: 0.3,  pw: 'prank', pwName: 'Trickery', chain: 2, desc: 'Messenger of the gods, fastest of all' },
   ];
   const PW_CD = { wave: 16, bolt: 20, freeze: 22, buff: 25, heal: 30, burn: 18, minions: 30, slow: 20, smash: 16, prank: 18,
-    madness: 18, prophecy: 26, bear: 24 };
+    madness: 18, prophecy: 26, bear: 24, wrath: 28 };
   const PW_NAMES = { wave: 'Wave', bolt: 'Lightning', freeze: 'Charmspeak', buff: 'Battle Plan', heal: 'Sunlight',
     burn: 'Firestorm', minions: 'Skeleton Army', slow: 'Entangle', smash: 'Hammer Toss', prank: 'Prank',
-    madness: 'Bacchus\u2019 Frenzy', prophecy: 'Prophecy', bear: 'Bear Form' };
+    madness: 'Bacchus\u2019 Frenzy', prophecy: 'Prophecy', bear: 'Bear Form', wrath: 'Wrath' };
   const PACK_COST = 100;
-  const PACK_ODDS = { common: 55, rare: 30, epic: 12, legendary: 3 };
+  const PACK_ODDS = { common: 50, rare: 27, epic: 12, legendary: 8, god: 3 };
   const SAVE_KEY = 'pjo-save-v1';
 
   let save = null;
@@ -814,6 +825,12 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       u.dps *= 3;
       u.maxHp *= 2;
       u.hp = Math.min(u.maxHp, u.hp + u.maxHp / 2);
+    } else if (p === 'wrath') {
+      // Ares' wrath: every monster takes a huge hit and staggers
+      for (const m of monsters) {
+        damageMonster(m, u.dps * 4, 'rgba(255,80,60,1)');
+        m.stun = Math.max(m.stun || 0, 1.5);
+      }
     }
     audio.riptide();
     refreshPowerBar();
@@ -826,7 +843,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       const b = document.createElement('button');
       b.className = 'pw-btn';
       b.dataset.id = u.id;
-      b.innerHTML = '<span class="em">' + u.emoji + '</span>' + PW_NAMES[u.pw] + ' <span class="cd"></span>';
+      b.innerHTML = '<span class="em">' + u.emoji + '</span>' + (u.pwName || PW_NAMES[u.pw]) + ' <span class="cd"></span>';
       b.addEventListener('click', () => castPower(u));
       powersEl.appendChild(b);
     }
