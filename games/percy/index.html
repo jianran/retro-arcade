@@ -572,11 +572,16 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
             m.x += Math.sin(Date.now() / 180 + (m.zig || 0) * 10) * 26 * dt * Math.min(1, m.dodge + 0.3);
           }
         } else {
-          // stand and fight (Aegis shields the campers)
-          if (aegisT <= 0) target.hp -= m.dps * dt;
+          // stand and fight: the swipe hits EVERY camper in reach, not just the nearest
+          for (const o of campers) {
+            if (o.dead) continue;
+            if (Math.hypot(o.x - m.x, o.y - m.y) <= 30 && aegisT <= 0) {
+              o.hp -= m.dps * dt;
+              if (o.hp <= 0) { o.dead = true; audio.hurt(); }
+            }
+          }
           m.atkCd -= dt;
           if (m.atkCd <= 0) { m.atkCd = 0.5; burst(target.x, target.y, 'rgba(255,120,90,1)'); }
-          if (target.hp <= 0) { target.dead = true; audio.hurt(); }
         }
       } else {
         m.y += sp * dt;
