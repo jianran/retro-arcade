@@ -259,6 +259,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   let focusDrop = null; // click a Riptide drop and the campers run to collect it
   let teamBuff = 0; // seconds of team-wide +40% damage
   let teamCrit = 0; // seconds of team-wide x2 damage (Rachel's Prophecy)
+  let teamLv = 1; // average level of the deployed team — monsters scale with it
   const powersEl = $('#powers');
 
   const audio = (() => {
@@ -286,8 +287,10 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     };
   })();
 
-  const scaleM = (base, n) => base * (1 + 0.20 * (n - 1) + 0.010 * (n - 1) * (n - 1)); // monster hp: quadratic (softened for 3-camper teams)
-  const scaleD = (base, n) => base * (1 + 0.10 * (n - 1)); // monster dps scale
+  // monsters also scale with the team's average level — leveled campers draw stronger monsters
+  const lvMult = (k) => 1 + 0.15 * (teamLv - 1) * k;
+  const scaleM = (base, n) => base * (1 + 0.20 * (n - 1) + 0.010 * (n - 1) * (n - 1)) * lvMult(1);
+  const scaleD = (base, n) => base * (1 + 0.10 * (n - 1)) * lvMult(0.8);
   const speedMult = (n) => Math.min(1.4, 1 + 0.025 * (n - 1)); // monsters get faster too
   const ptsAt = (pts, n) => Math.round(pts * (1 + 0.1 * (n - 1)));
 
@@ -932,6 +935,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     monsters = []; drops = []; spawnQueue = []; waveBannerT = 0; effects = [];
     focusMonster = null; focusDrop = null; teamBuff = 0; teamCrit = 0;
     deployCampers();
+    teamLv = campers.length ? campers.reduce((sum, u) => sum + lvlOf(u.id), 0) / campers.length : 1;
     buildPowerBar();
     scoreEl.textContent = '0';
     hpEl.textContent = '♥♥♥';
