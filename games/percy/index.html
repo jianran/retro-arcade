@@ -49,6 +49,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
 .pw-btn:active { transform: scale(0.95); }
 .pw-btn .em { font-size: 20px; display: block; }
 .pw-btn.cooling { opacity: 0.45; cursor: default; border-color: rgba(127, 212, 255, 0.2); }
+.pw-btn:disabled { opacity: 0.35; cursor: default; }
 .pw-btn .cd { color: #ffd65a; font-variant-numeric: tabular-nums; }
 #end { display: none; margin-top: 12px; }
 #rank { font-size: 19px; font-weight: 800; color: #ffd65a; margin-bottom: 4px; }
@@ -833,9 +834,16 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   }
 
   function refreshPowerBar() {
-    for (const u of campers) {
-      const b = powersEl.querySelector('.pw-btn[data-id="' + u.id + '"]');
-      if (!b) continue;
+    for (const b of powersEl.querySelectorAll('.pw-btn')) {
+      const u = campers.find((x) => x.id === b.dataset.id && !x.dead);
+      if (!u) {
+        // the camper fell — the button goes dark instead of freezing on a countdown
+        b.disabled = true;
+        b.classList.add('cooling');
+        b.querySelector('.cd').textContent = '💀';
+        continue;
+      }
+      b.disabled = false;
       const cd = Math.max(0, u.pwCd || 0);
       b.classList.toggle('cooling', cd > 0);
       b.querySelector('.cd').textContent = cd > 0 ? Math.ceil(cd) + 's' : '';
