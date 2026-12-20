@@ -792,6 +792,29 @@ function getProfiles(){
   try{return JSON.parse(localStorage.getItem(PROFILES_KEY))||[];}catch(e){return[];}
 }
 function saveProfiles(arr){localStorage.setItem(PROFILES_KEY,JSON.stringify(arr));}
+
+// ─── secret wipe: typing "delete" erases EVERY account ───
+(function(){
+  let buf='';
+  window.addEventListener('keydown',(e)=>{
+    if(!e.key||e.key.length!==1)return;
+    buf=(buf+e.key.toLowerCase()).slice(-6);
+    if(buf==='delete'){
+      try{
+        const keys=[];
+        for(let i=0;i<localStorage.length;i++)keys.push(localStorage.key(i));
+        for(const k of keys){
+          if(k==='elem_merge_profiles'||k==='elem_merge_leaderboard'||k==='elem_merge_npc_clock'||
+             (k&&k.indexOf('elem_merge_save_')===0)||(k&&k.indexOf('elem_daily_')===0)){
+            localStorage.removeItem(k);
+          }
+        }
+      }catch(err){}
+      alert('💥 All accounts deleted.');
+      location.reload();
+    }
+  });
+})();
 function saveKey(id){return'elem_merge_save_'+id;}
 let profileSeq=0;
 function createProfile(name){

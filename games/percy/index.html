@@ -41,6 +41,15 @@ h1 { font-size: 32px; letter-spacing: 1px; color: #7fd4ff; text-shadow: 0 0 18px
 canvas { display: block; margin: 0 auto; border-radius: 16px;
   border: 2px solid rgba(127, 212, 255, 0.35); background: linear-gradient(#0d2540, #123a5e); }
 #hint { font-size: 12px; color: #7fa8d0; margin-top: 6px; }
+#powers { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+.pw-btn { min-width: 74px; padding: 6px 8px; border: 1px solid rgba(127, 212, 255, 0.45); border-radius: 12px;
+  background: rgba(18, 34, 60, 0.9); color: #eaf6ff; cursor: pointer; font-size: 11px; font-weight: 700;
+  transition: background 0.12s, transform 0.1s; }
+.pw-btn:hover { background: rgba(35, 60, 100, 0.95); }
+.pw-btn:active { transform: scale(0.95); }
+.pw-btn .em { font-size: 20px; display: block; }
+.pw-btn.cooling { opacity: 0.45; cursor: default; border-color: rgba(127, 212, 255, 0.2); }
+.pw-btn .cd { color: #ffd65a; font-variant-numeric: tabular-nums; }
 #end { display: none; margin-top: 12px; }
 #rank { font-size: 19px; font-weight: 800; color: #ffd65a; margin-bottom: 4px; }
 #flavor { font-size: 12px; color: #9fc4e8; margin-bottom: 6px; }
@@ -68,7 +77,8 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       <span class="t">Campers</span><span id="alive">0</span>
     </div>
     <canvas id="cv" width="720" height="480"></canvas>
-    <div id="hint">💡 Click a monster to rally all your campers on it!</div>
+    <div id="hint">💡 Click a monster to rally your campers — or cast their powers below!</div>
+    <div id="powers"></div>
     <div id="end">
       <div id="rank"></div>
       <div id="flavor"></div>
@@ -90,25 +100,28 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
 
   /* ================= roster & save ================= */
   const ROSTER = [
-    { id: 'percy',    name: 'Percy Jackson',    emoji: '🌊', rarity: 'common',    dps: 8,  hp: 40, range: 34, spd: 68, atk: 0.5,  desc: 'Wide reach, water surge' },
-    { id: 'annabeth', name: 'Annabeth Chase',   emoji: '🗡️', rarity: 'common',    dps: 10, hp: 40, range: 22, spd: 70, atk: 0.35, desc: 'Very fast, quick strikes' },
-    { id: 'grover',   name: 'Grover Underwood', emoji: '🐐', rarity: 'common',    dps: 6,  hp: 46, range: 22, spd: 55, atk: 0.5,  slow: true, desc: 'Aura slows monsters' },
-    { id: 'clarisse', name: 'Clarisse La Rue',  emoji: '⚔️', rarity: 'common',    dps: 13, hp: 58, range: 20, spd: 48, atk: 0.8,  desc: 'Heavy slow hits, tanky' },
-    { id: 'thalia',   name: 'Thalia Grace',     emoji: '⚡', rarity: 'rare',      dps: 9,  hp: 40, range: 26, spd: 66, atk: 0.5,  chain: 2, desc: 'Lightning chains' },
-    { id: 'leo',      name: 'Leo Valdez',       emoji: '🔥', rarity: 'rare',      dps: 11, hp: 42, range: 24, spd: 58, atk: 0.55, splash: 40, desc: 'Fire splash' },
-    { id: 'piper',    name: 'Piper McLean',     emoji: '🎤', rarity: 'rare',      dps: 7,  hp: 40, range: 24, spd: 60, atk: 0.5,  pause: true, desc: 'Charmspeak freezes' },
-    { id: 'frank',    name: 'Frank Zhang',      emoji: '🐻', rarity: 'rare',      dps: 12, hp: 66, range: 20, spd: 46, atk: 0.7,  desc: 'Slow but mighty tank' },
-    { id: 'nico',     name: 'Nico di Angelo',   emoji: '💀', rarity: 'epic',      dps: 12, hp: 44, range: 26, spd: 64, atk: 0.45, chain: 3, desc: 'Shadow chains, shadow step' },
-    { id: 'hazel',    name: 'Hazel Levesque',   emoji: '💎', rarity: 'epic',      dps: 14, hp: 44, range: 26, spd: 56, atk: 0.55, splash: 55, desc: 'Gem barrage' },
-    { id: 'will',     name: 'Will Solace',      emoji: '☀️', rarity: 'epic',      dps: 8,  hp: 44, range: 24, spd: 60, atk: 0.5,  heal: true, desc: 'Heals nearby campers' },
-    { id: 'jason',    name: 'Jason Grace',      emoji: '🌪️', rarity: 'legendary', dps: 18, hp: 60, range: 40, spd: 72, atk: 0.4,  chain: 3, desc: 'Fast storm and lightning' },
-    { id: 'chiron',   name: 'Chiron',           emoji: '🐴', rarity: 'rare',      dps: 12, hp: 60, range: 28, spd: 66, atk: 0.5,  heal: true, desc: 'Mentor: trains and heals' },
-    { id: 'beckendorf', name: 'Charles Beckendorf', emoji: '🔨', rarity: 'common', dps: 14, hp: 64, range: 20, spd: 50, atk: 0.75, desc: 'Heavy hammer strikes' },
-    { id: 'silena',   name: 'Silena Beauregard', emoji: '💋', rarity: 'common',   dps: 7,  hp: 42, range: 24, spd: 60, atk: 0.5,  slow: true, desc: 'Beauty slows monsters' },
-    { id: 'stolls',   name: 'Travis & Connor Stoll', emoji: '🃏', rarity: 'common', dps: 8, hp: 38, range: 22, spd: 74, atk: 0.4, chain: 1, desc: 'Fast prankster strikes' },
-    { id: 'rachel',   name: 'Rachel Elizabeth Dare', emoji: '🏺', rarity: 'epic',  dps: 10, hp: 44, range: 26, spd: 62, atk: 0.45, splash: 45, desc: 'The Oracle sees every weakness' },
-    { id: 'dionysus', name: 'Mr. D (Dionysus)', emoji: '🍇', rarity: 'legendary', dps: 20, hp: 66, range: 36, spd: 64, atk: 0.5, chain: 3, desc: 'God of wine — reluctantly powerful' },
+    { id: 'percy',    name: 'Percy Jackson',    emoji: '🌊', rarity: 'common',    dps: 8,  hp: 40, range: 34, spd: 68, atk: 0.5,  pw: 'wave',   desc: 'Wide reach, water surge' },
+    { id: 'annabeth', name: 'Annabeth Chase',   emoji: '🗡️', rarity: 'common',    dps: 10, hp: 40, range: 22, spd: 70, atk: 0.35, pw: 'buff',   desc: 'Very fast, quick strikes' },
+    { id: 'grover',   name: 'Grover Underwood', emoji: '🐐', rarity: 'common',    dps: 6,  hp: 46, range: 22, spd: 55, atk: 0.5,  pw: 'slow',   slow: true, desc: 'Aura slows monsters' },
+    { id: 'clarisse', name: 'Clarisse La Rue',  emoji: '⚔️', rarity: 'common',    dps: 13, hp: 58, range: 20, spd: 48, atk: 0.8,  pw: 'buff',   desc: 'Heavy slow hits, tanky' },
+    { id: 'thalia',   name: 'Thalia Grace',     emoji: '⚡', rarity: 'rare',      dps: 9,  hp: 40, range: 26, spd: 66, atk: 0.5,  pw: 'bolt',   chain: 2, desc: 'Lightning chains' },
+    { id: 'leo',      name: 'Leo Valdez',       emoji: '🔥', rarity: 'rare',      dps: 11, hp: 42, range: 24, spd: 58, atk: 0.55, pw: 'burn',   splash: 40, desc: 'Fire splash' },
+    { id: 'piper',    name: 'Piper McLean',     emoji: '🎤', rarity: 'rare',      dps: 7,  hp: 40, range: 24, spd: 60, atk: 0.5,  pw: 'freeze', pause: true, desc: 'Charmspeak freezes' },
+    { id: 'frank',    name: 'Frank Zhang',      emoji: '🐻', rarity: 'rare',      dps: 12, hp: 66, range: 20, spd: 46, atk: 0.7,  pw: 'buff',   desc: 'Slow but mighty tank' },
+    { id: 'nico',     name: 'Nico di Angelo',   emoji: '💀', rarity: 'epic',      dps: 12, hp: 44, range: 26, spd: 64, atk: 0.45, pw: 'minions', chain: 3, desc: 'Shadow chains, shadow step' },
+    { id: 'hazel',    name: 'Hazel Levesque',   emoji: '💎', rarity: 'epic',      dps: 14, hp: 44, range: 26, spd: 56, atk: 0.55, pw: 'burn',   splash: 55, desc: 'Gem barrage' },
+    { id: 'will',     name: 'Will Solace',      emoji: '☀️', rarity: 'epic',      dps: 8,  hp: 44, range: 24, spd: 60, atk: 0.5,  pw: 'heal',   heal: true, desc: 'Heals nearby campers' },
+    { id: 'jason',    name: 'Jason Grace',      emoji: '🌪️', rarity: 'legendary', dps: 18, hp: 60, range: 40, spd: 72, atk: 0.4,  pw: 'bolt',   chain: 3, desc: 'Fast storm and lightning' },
+    { id: 'chiron',   name: 'Chiron',           emoji: '🐴', rarity: 'rare',      dps: 12, hp: 60, range: 28, spd: 66, atk: 0.5,  pw: 'buff',   heal: true, desc: 'Mentor: trains and heals' },
+    { id: 'beckendorf', name: 'Charles Beckendorf', emoji: '🔨', rarity: 'common', dps: 14, hp: 64, range: 20, spd: 50, atk: 0.75, pw: 'smash', desc: 'Heavy hammer strikes' },
+    { id: 'silena',   name: 'Silena Beauregard', emoji: '💋', rarity: 'common',   dps: 7,  hp: 42, range: 24, spd: 60, atk: 0.5,  pw: 'freeze', slow: true, desc: 'Beauty slows monsters' },
+    { id: 'stolls',   name: 'Travis & Connor Stoll', emoji: '🃏', rarity: 'common', dps: 8, hp: 38, range: 22, spd: 74, atk: 0.4, pw: 'prank',  chain: 1, desc: 'Fast prankster strikes' },
+    { id: 'rachel',   name: 'Rachel Elizabeth Dare', emoji: '🏺', rarity: 'epic',  dps: 10, hp: 44, range: 26, spd: 62, atk: 0.45, pw: 'buff',   splash: 45, desc: 'The Oracle sees every weakness' },
+    { id: 'dionysus', name: 'Mr. D (Dionysus)', emoji: '🍇', rarity: 'legendary', dps: 20, hp: 66, range: 36, spd: 64, atk: 0.5, pw: 'wave',   chain: 3, desc: 'God of wine — reluctantly powerful' },
   ];
+  const PW_CD = { wave: 16, bolt: 20, freeze: 22, buff: 25, heal: 30, burn: 18, minions: 30, slow: 20, smash: 16, prank: 18 };
+  const PW_NAMES = { wave: 'Wave', bolt: 'Lightning', freeze: 'Charmspeak', buff: 'Battle Plan', heal: 'Sunlight',
+    burn: 'Firestorm', minions: 'Skeleton Army', slow: 'Entangle', smash: 'Hammer Toss', prank: 'Prank' };
   const PACK_COST = 100;
   const PACK_ODDS = { common: 55, rare: 30, epic: 12, legendary: 3 };
   const SAVE_KEY = 'pjo-save-v1';
@@ -194,6 +207,8 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   let monsters = [], campers = [], drops = [], spawnQueue = [], spawnTimer = 0, waveBanner = '', waveBannerT = 0;
   let over = false, betweenWaves = false, effects = [];
   let focusMonster = null; // click a monster to rally every camper on it
+  let teamBuff = 0; // seconds of team-wide +40% damage
+  const powersEl = $('#powers');
 
   const audio = (() => {
     let ctx = null;
@@ -318,7 +333,10 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   }
 
   function tick(dt) {
+    pwUiT += dt;
+    if (pwUiT > 0.5) { pwUiT = 0; refreshPowerBar(); }
     if (waveBannerT > 0) waveBannerT -= dt;
+    if (teamBuff > 0) teamBuff -= dt;
     // spawning
     if (spawnQueue.length) {
       spawnTimer -= dt;
@@ -352,6 +370,17 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
         }
       }
     }
+    // power cooldowns + minion lifetimes
+    for (const u of campers) {
+      if (u.pwCd > 0) u.pwCd -= dt;
+      if (u.minion) { u.life -= dt; if (u.life <= 0) u.dead = true; }
+    }
+    // monster power effects
+    for (const m of monsters) {
+      if (m.burn > 0) { m.burn -= dt; damageMonster(m, (10 * scaleD(1, wave)) * dt, 'rgba(255,120,60,1)'); }
+      if (m.slowT > 0) m.slowT -= dt;
+      if (m.stun > 0) { m.stun -= dt; continue; }
+    }
     // campers: auras, healing, charmspeak
     for (const u of campers) {
       if (u.dead) continue;
@@ -373,10 +402,18 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     for (const m of monsters) {
       if (m.dead) continue;
       if (m.frozen > 0) { m.frozen -= dt; if (m.frozen < 0) m.frozen = 0; continue; }
-      // slowed by Grover's aura
+      // slowed by Grover's aura + power entangles
       let sp = m.speed;
+      if (m.slowT > 0) sp *= 0.5;
       for (const u of campers) {
         if (!u.dead && u.slow && Math.hypot(u.x - m.x, u.y - m.y) < 90) { sp *= 0.8; break; }
+      }
+      // prank: monsters march the wrong way for a moment
+      if (m.reversed > 0) {
+        m.reversed -= dt;
+        m.y -= sp * dt;
+        m.y = Math.max(-40, m.y);
+        continue;
       }
       // aggro: advance toward the nearest camper within 140px
       let target = null, best = 140;
@@ -461,7 +498,8 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
           u.y = Math.max(CAMP_LINE, Math.min(BORDER - 20, u.y));
         } else if (u.atkCd <= 0) {
           u.atkCd = u.atk;
-          damageMonster(target, u.dps * 0.5, 'rgba(140,220,255,1)');
+          const buffMult = teamBuff > 0 ? 1.4 : 1;
+          damageMonster(target, u.dps * 0.5 * buffMult, 'rgba(140,220,255,1)');
           if (u.chain) {
             let extra = u.chain;
             for (const o of monsters) {
@@ -701,11 +739,80 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     flavorEl.textContent = '"The gods have noticed," said Mr. D, reaching for a Diet Coke.';
   }
 
+  function lowestMonster() {
+    let low = null;
+    for (const m of monsters) if (!low || m.y > low.y) low = m;
+    return low;
+  }
+
+  function castPower(u) {
+    if (!running || u.dead || u.pwCd > 0) return;
+    u.pwCd = PW_CD[u.pw] || 20;
+    audio.ensure();
+    const p = u.pw;
+    if (p === 'wave') {
+      for (const m of monsters) damageMonster(m, u.dps * 3, 'rgba(120,210,255,1)');
+    } else if (p === 'bolt') {
+      const low = lowestMonster();
+      if (low) { damageMonster(low, 40 * (1 + wave * 0.5), 'rgba(255,240,150,1)'); low.stun = 1; }
+    } else if (p === 'freeze') {
+      for (const m of monsters) m.frozen = Math.max(m.frozen || 0, 2.5);
+    } else if (p === 'buff') {
+      teamBuff = 8;
+    } else if (p === 'heal') {
+      for (const o of campers) if (!o.dead) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.5);
+    } else if (p === 'burn') {
+      for (const m of monsters) m.burn = 5;
+    } else if (p === 'minions') {
+      for (let i = 0; i < 3; i++) {
+        campers.push({
+          id: 'skeleton' + i, name: 'Skeleton', emoji: '💀', x: u.x + (i - 1) * 44, y: u.y - 10,
+          dps: 10 * (1 + 0.4 * (lvlOf(u.id) - 1)), hp: 30, maxHp: 30, range: 20, spd: 60, atk: 0.5,
+          atkCd: 0, auraT: 0, dead: false, life: 12, minion: true,
+        });
+      }
+    } else if (p === 'slow') {
+      for (const m of monsters) m.slowT = 6;
+    } else if (p === 'smash') {
+      const low = lowestMonster();
+      if (low) { damageMonster(low, 400 * (1 + wave * 0.3), 'rgba(255,150,80,1)'); low.stun = 1; }
+    } else if (p === 'prank') {
+      for (const m of monsters) m.reversed = 2;
+    }
+    audio.riptide();
+    refreshPowerBar();
+  }
+
+  function buildPowerBar() {
+    powersEl.innerHTML = '';
+    for (const u of campers) {
+      if (u.minion || !u.pw) continue;
+      const b = document.createElement('button');
+      b.className = 'pw-btn';
+      b.dataset.id = u.id;
+      b.innerHTML = '<span class="em">' + u.emoji + '</span>' + PW_NAMES[u.pw] + ' <span class="cd"></span>';
+      b.addEventListener('click', () => castPower(u));
+      powersEl.appendChild(b);
+    }
+    refreshPowerBar();
+  }
+
+  function refreshPowerBar() {
+    for (const u of campers) {
+      const b = powersEl.querySelector('.pw-btn[data-id="' + u.id + '"]');
+      if (!b) continue;
+      const cd = Math.max(0, u.pwCd || 0);
+      b.classList.toggle('cooling', cd > 0);
+      b.querySelector('.cd').textContent = cd > 0 ? Math.ceil(cd) + 's' : '';
+    }
+  }
+
   function startRun() {
     runScore = 0; camp = 3; wave = 0; over = false; betweenWaves = false;
     monsters = []; drops = []; spawnQueue = []; waveBannerT = 0; effects = [];
-    focusMonster = null;
+    focusMonster = null; teamBuff = 0;
     deployCampers();
+    buildPowerBar();
     scoreEl.textContent = '0';
     hpEl.textContent = '♥♥♥';
     endEl.style.display = 'none';
@@ -762,6 +869,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     draw();
   }
   let last = 0;
+  let pwUiT = 0;
 
   save = loadSave();
   renderRoster();
