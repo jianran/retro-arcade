@@ -435,7 +435,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
         if (d < best) { best = d; target = u; }
       }
       if (target) {
-        if (best > 24) {
+        if (best > 30) {
           if (m.dodge > 0 && best < 95) {
             // try to slip past: weave sideways away from the camper, keep descending
             const weave = Math.min(sp * 0.9 * m.dodge, 42); // catchable by every camper
@@ -637,7 +637,8 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   }
 
   function drawUnit(m, isMonster) {
-    const { x, y, w, h } = m;
+    const w = m.w || 36, h = m.h || 36; // campers have no w/h — default for the hp bar
+    const { x, y } = m;
     const t = Date.now() / 140;
     g.save();
     g.translate(x, y);
