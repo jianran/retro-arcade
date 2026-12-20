@@ -71,7 +71,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   <div id="camp">
     <div id="wallet">🪙 0</div>
     <div id="teamHint"></div>
-    <a id="rosterLink" href="roster.html?v=5" target="_blank" rel="noopener">📋 View the roster &amp; powers</a>
+    <a id="rosterLink" href="roster.html?v=6" target="_blank" rel="noopener">📋 View the roster &amp; powers</a>
     <div id="roster"></div>
     <button class="btn primary" id="packBtn">🎁 Buy pack — 100 🪙</button>
     <button class="btn" id="fightBtn">⚔️ Fight at the border!</button>
@@ -176,6 +176,22 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     { id: 'nike',     name: 'Nike',             emoji: '🏆', rarity: 'legendary', dps: 18, hp: 66, range: 28, spd: 70, atk: 0.4,  pw: 'buff', pwName: 'Victory Cry', desc: 'Goddess of victory' },
     { id: 'hecate',   name: 'Hecate',           emoji: '🔮', rarity: 'legendary', dps: 20, hp: 68, range: 34, spd: 62, atk: 0.45, pw: 'madness', pwName: 'Mist Magic', desc: 'Goddess of magic and the Mist' },
     { id: 'eris',     name: 'Eris',             emoji: '🍎', rarity: 'legendary', dps: 18, hp: 64, range: 30, spd: 66, atk: 0.45, pw: 'prank', pwName: 'Apple of Discord', desc: 'Goddess of discord' },
+    { id: 'jupiter',  name: 'Jupiter',          emoji: '⚡', rarity: 'god', dps: 30, hp: 90,  range: 44, spd: 70, atk: 0.35, pw: 'bolt', pwName: 'Thunderbolt of Jupiter', chain: 4, desc: 'Roman king of the gods' },
+    { id: 'neptune',  name: 'Neptune',          emoji: '🔱', rarity: 'god', dps: 28, hp: 95,  range: 40, spd: 66, atk: 0.4,  pw: 'wave', pwName: "Neptune's Surge", desc: 'Roman god of the seas' },
+    { id: 'pluto',    name: 'Pluto',            emoji: '⛏️', rarity: 'god', dps: 28, hp: 90,  range: 32, spd: 64, atk: 0.4,  pw: 'wrath', pwName: "Pluto's Judgment", chain: 3, desc: 'Roman lord of the dead and riches' },
+    { id: 'juno',     name: 'Juno',             emoji: '🦚', rarity: 'god', dps: 22, hp: 100, range: 30, spd: 58, atk: 0.5,  pw: 'buff', pwName: "Juno's Command", desc: 'Roman queen of the gods' },
+    { id: 'ceres',    name: 'Ceres',            emoji: '🌽', rarity: 'god', dps: 20, hp: 90,  range: 30, spd: 58, atk: 0.5,  pw: 'slow', pwName: "Ceres' Harvest", heal: true, desc: 'Roman goddess of grain' },
+    { id: 'minerva',  name: 'Minerva',          emoji: '🏛️', rarity: 'god', dps: 26, hp: 80,  range: 34, spd: 70, atk: 0.35, pw: 'buff', pwName: "Minerva's Tactics", desc: 'Roman goddess of wisdom' },
+    { id: 'diana',    name: 'Diana',            emoji: '🦌', rarity: 'god', dps: 30, hp: 70,  range: 44, spd: 76, atk: 0.35, pw: 'smash', pwName: "Diana's Hunt", desc: 'Roman goddess of the hunt' },
+    { id: 'mars',     name: 'Mars',             emoji: '🪖', rarity: 'god', dps: 32, hp: 100, range: 24, spd: 60, atk: 0.5,  pw: 'wrath', pwName: "Mars' Onslaught", desc: 'Roman god of war' },
+    { id: 'venus',    name: 'Venus',            emoji: '💗', rarity: 'god', dps: 20, hp: 76,  range: 30, spd: 64, atk: 0.45, pw: 'freeze', pwName: "Venus' Allure", desc: 'Roman goddess of love' },
+    { id: 'vulcan',   name: 'Vulcan',           emoji: '🌋', rarity: 'god', dps: 24, hp: 92,  range: 28, spd: 52, atk: 0.6,  pw: 'burn', pwName: "Vulcan's Fire", desc: 'Roman god of the forge' },
+    { id: 'mercury',  name: 'Mercury',          emoji: '📨', rarity: 'god', dps: 24, hp: 72,  range: 26, spd: 88, atk: 0.3,  pw: 'prank', pwName: "Mercury's Speed", chain: 2, desc: 'Roman messenger god' },
+    { id: 'bacchus',  name: 'Bacchus',          emoji: '🍷', rarity: 'god', dps: 20, hp: 66,  range: 36, spd: 64, atk: 0.5,  pw: 'madness', pwName: "Bacchus' Revel", desc: 'Roman god of wine' },
+    { id: 'vesta',    name: 'Vesta',            emoji: '🔥', rarity: 'god', dps: 18, hp: 96,  range: 28, spd: 56, atk: 0.5,  pw: 'heal', pwName: "Hearth's Warmth", heal: true, desc: 'Roman goddess of the hearth' },
+    { id: 'bellona',  name: 'Bellona',          emoji: '🎖️', rarity: 'legendary', dps: 22, hp: 80, range: 26, spd: 62, atk: 0.5, pw: 'wrath', pwName: "Bellona's War Cry", desc: 'Roman war goddess' },
+    { id: 'fortuna',  name: 'Fortuna',          emoji: '🎲', rarity: 'epic',      dps: 14, hp: 58, range: 28, spd: 64, atk: 0.45, pw: 'prophecy', pwName: "Fortuna's Gamble", desc: 'Roman goddess of luck' },
+    { id: 'terminus', name: 'Terminus',         emoji: '🗿', rarity: 'epic',      dps: 16, hp: 70, range: 24, spd: 48, atk: 0.6, pw: 'slow', pwName: 'Boundary Line', slow: true, desc: 'Roman god of boundaries' },
   ];
   // pair synergies: powers double when both are fighting
   const SYNERGY_PAIRS = [
