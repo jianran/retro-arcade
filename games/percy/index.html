@@ -82,7 +82,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       <span class="t">Campers</span><span id="alive">0</span>
     </div>
     <canvas id="cv" width="720" height="480"></canvas>
-    <div id="hint">💡 Click a monster to rally your campers — or cast their powers below!</div>
+    <div id="hint">💡 Click a monster to rally your campers — click Riptide to send them for it — or cast powers below!</div>
     <div id="powers"></div>
     <div id="end">
       <div id="rank"></div>
@@ -256,6 +256,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   let monsters = [], campers = [], drops = [], spawnQueue = [], spawnTimer = 0, waveBanner = '', waveBannerT = 0;
   let over = false, betweenWaves = false, effects = [];
   let focusMonster = null; // click a monster to rally every camper on it
+  let focusDrop = null; // click a Riptide drop and the campers run to collect it
   let teamBuff = 0; // seconds of team-wide +40% damage
   let teamCrit = 0; // seconds of team-wide x2 damage (Rachel's Prophecy)
   const powersEl = $('#powers');
@@ -546,6 +547,26 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
           }
         }
       }
+      // a clicked Riptide drop takes priority: go fetch it
+      if (focusDrop) {
+        if (focusDrop.life <= 0) {
+          focusDrop = null;
+        } else {
+          const dd = Math.hypot(focusDrop.x - u.x, focusDrop.y - u.y);
+          if (dd > 30) {
+            u.y += Math.sign(focusDrop.y - u.y) * u.spd * dt;
+            u.x += Math.sign(focusDrop.x - u.x) * u.spd * dt;
+            u.y = Math.max(CAMP_LINE, Math.min(BORDER - 20, u.y));
+          } else {
+            // collected: the Riptide blast hits every monster
+            focusDrop.life = 0;
+            focusDrop = null;
+            audio.riptide();
+            for (const m of monsters) damageMonster(m, 30 + wave * 2, 'rgba(200,240,255,1)');
+          }
+          continue;
+        }
+      }
       if (target) {
         if (best > u.range) {
           // chase the monster (up or down) at this camper's full speed —
@@ -663,6 +684,12 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       g.strokeStyle = 'rgba(255, 214, 90, 0.95)';
       g.lineWidth = 2.5;
       g.beginPath(); g.arc(focusMonster.x, focusMonster.y, pr, 0, 7); g.stroke();
+    }
+    if (focusDrop && focusDrop.life > 0) {
+      const pr = 22 + Math.sin(Date.now() / 120) * 4;
+      g.strokeStyle = 'rgba(255, 214, 90, 0.95)';
+      g.lineWidth = 2.5;
+      g.beginPath(); g.arc(focusDrop.x, focusDrop.y, pr, 0, 7); g.stroke();
     }
     for (const e of effects) {
       const a = e.life / e.maxLife;
@@ -903,7 +930,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   function startRun() {
     runScore = 0; camp = 3; wave = 0; over = false; betweenWaves = false;
     monsters = []; drops = []; spawnQueue = []; waveBannerT = 0; effects = [];
-    focusMonster = null; teamBuff = 0; teamCrit = 0;
+    focusMonster = null; focusDrop = null; teamBuff = 0; teamCrit = 0;
     deployCampers();
     buildPowerBar();
     scoreEl.textContent = '0';
@@ -922,6 +949,10 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     const rect = cv.getBoundingClientRect();
     const x = (e.clientX - rect.left) * (W / rect.width);
     const y = (e.clientY - rect.top) * (H / rect.height);
+    // clicking a Riptide drop sends the campers to fetch it
+    for (const d of drops) {
+      if (Math.hypot(x - d.x, y - d.y) < 26) { focusDrop = d; return; }
+    }
     let hit = null, best = 34;
     for (const m of monsters) {
       if (m.dead) continue;
@@ -963,6 +994,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   }
   let last = 0;
   let pwUiT = 0;
+
 
   save = loadSave();
   renderRoster();
