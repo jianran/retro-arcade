@@ -1168,7 +1168,9 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       // Old Ra's gambit: 50/50 — ALL monsters die, or ALL battling campers die
       if (Math.random() < 0.5) {
         for (const m of monsters) { m.hp = 0; damageMonster(m, 1, 'rgba(190,110,255,1)'); }
-        waveBanner = '🦓 THE WEASELS CHOSE WISELY!';
+        runScore += 300; // the wise weasels pay out
+        scoreEl.textContent = runScore;
+        waveBanner = '🦓 THE WEASELS CHOSE WISELY! +300 🪙';
         waveBannerT = 2;
       } else {
         for (const o of campers) { o.hp = 0; o.dead = true; }
