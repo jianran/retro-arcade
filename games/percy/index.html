@@ -242,11 +242,17 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   };
   // special drops: click (or touch) to collect
   const ITEMS = [
-    { id: 'riptide',    name: 'RIPTIDE!',    emoji: '🗡️', color: 'rgba(140,220,255,0.5)', weight: 40 },
-    { id: 'aegis',      name: 'AEGIS!',      emoji: '🛡️', color: 'rgba(255,214,90,0.5)',  weight: 20 },
-    { id: 'festus',     name: 'FESTUS!',     emoji: '🐉', color: 'rgba(255,120,60,0.5)',  weight: 20 },
-    { id: 'ambrosia',   name: 'AMBROSIA!',   emoji: '🍯', color: 'rgba(255,240,180,0.5)', weight: 15 },
-    { id: 'masterbolt', name: 'MASTER BOLT!', emoji: '⚡', color: 'rgba(255,255,150,0.5)', weight: 5 },
+    { id: 'riptide',    name: 'RIPTIDE!',      emoji: '🗡️', color: 'rgba(140,220,255,0.5)', weight: 28 },
+    { id: 'aegis',      name: 'AEGIS!',        emoji: '🛡️', color: 'rgba(255,214,90,0.5)',  weight: 14 },
+    { id: 'festus',     name: 'FESTUS!',       emoji: '🐉', color: 'rgba(255,120,60,0.5)',  weight: 14 },
+    { id: 'ambrosia',   name: 'AMBROSIA!',     emoji: '🍯', color: 'rgba(255,240,180,0.5)', weight: 10 },
+    { id: 'masterbolt', name: 'MASTER BOLT!',  emoji: '⚡', color: 'rgba(255,255,150,0.5)', weight: 4 },
+    { id: 'fleece',     name: 'GOLDEN FLEECE!', emoji: '🐑', color: 'rgba(255,214,90,0.55)', weight: 12 },
+    { id: 'shoes',      name: "HERMES' SHOES!", emoji: '🪽', color: 'rgba(180,220,255,0.5)', weight: 10 },
+    { id: 'medusa',     name: "MEDUSA'S HEAD!", emoji: '🐍', color: 'rgba(120,200,120,0.5)', weight: 8 },
+    { id: 'trident',    name: "POSEIDON'S TRIDENT!", emoji: '🔱', color: 'rgba(90,180,255,0.55)', weight: 6 },
+    { id: 'cap',        name: "YANKEES CAP!",  emoji: '🧢', color: 'rgba(160,160,200,0.5)', weight: 6 },
+    { id: 'nectar',     name: 'NECTAR!',       emoji: '🥤', color: 'rgba(255,180,220,0.5)', weight: 4 },
   ];
 
   const WAVE_NAMES = {
@@ -267,6 +273,9 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   let focusMonster = null; // click a monster to rally every camper on it
   let focusDrop = null; // click a drop and the campers run to collect it
   let aegisT = 0; // seconds of team-wide invulnerability (Aegis)
+  let regenT = 0; // seconds of team regen (Golden Fleece)
+  let speedT = 0; // seconds of team speed boost (Hermes' Shoes)
+  let confuseT = 0; // seconds monsters wander, confused (Yankees Cap)
   let teamBuff = 0; // seconds of team-wide +40% damage
   let teamCrit = 0; // seconds of team-wide x2 damage (Rachel's Prophecy)
   let teamLv = 1; // average level of the deployed team — monsters scale with it
@@ -397,6 +406,22 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
       for (const o of campers) if (!o.dead) o.hp = o.maxHp;
     } else if (it.id === 'masterbolt') {
       for (const m of monsters) damageMonster(m, 80 + wave * 4, 'rgba(255,255,150,1)');
+    } else if (it.id === 'fleece') {
+      regenT = 8;
+    } else if (it.id === 'shoes') {
+      speedT = 8;
+    } else if (it.id === 'medusa') {
+      for (const m of monsters) m.frozen = Math.max(m.frozen || 0, 4);
+    } else if (it.id === 'trident') {
+      for (const m of monsters) {
+        damageMonster(m, 40 + wave * 2, 'rgba(90,180,255,1)');
+        m.y = Math.max(-40, m.y - 130); // knocked back up the field
+      }
+    } else if (it.id === 'cap') {
+      confuseT = 5;
+    } else if (it.id === 'nectar') {
+      for (const o of campers) if (!o.dead) o.hp = o.maxHp;
+      teamCrit = 3;
     }
   }
 
@@ -425,6 +450,13 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     if (teamBuff > 0) teamBuff -= dt;
     if (teamCrit > 0) teamCrit -= dt;
     if (aegisT > 0) aegisT -= dt;
+    if (regenT > 0) regenT -= dt;
+    if (speedT > 0) speedT -= dt;
+    if (confuseT > 0) confuseT -= dt;
+    // Golden Fleece: the whole team regenerates
+    if (regenT > 0) {
+      for (const u of campers) if (!u.dead) u.hp = Math.min(u.maxHp, u.hp + 8 * dt);
+    }
     // spawning
     if (spawnQueue.length) {
       spawnTimer -= dt;
@@ -511,6 +543,8 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
         m.y = Math.max(-40, m.y);
         continue;
       }
+      // Yankees Cap: monsters wander in place, too confused to advance
+      if (confuseT > 0) continue;
       // aggro: advance toward the nearest camper within 140px
       let target = null, best = 140;
       for (const u of campers) {
@@ -590,8 +624,9 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
         } else {
           const dd = Math.hypot(focusDrop.x - u.x, focusDrop.y - u.y);
           if (dd > 30) {
-            u.y += Math.sign(focusDrop.y - u.y) * u.spd * dt;
-            u.x += Math.sign(focusDrop.x - u.x) * u.spd * dt;
+            const spdNow = u.spd * (speedT > 0 ? 1.6 : 1);
+            u.y += Math.sign(focusDrop.y - u.y) * spdNow * dt;
+            u.x += Math.sign(focusDrop.x - u.x) * spdNow * dt;
             u.y = Math.max(CAMP_LINE, Math.min(BORDER - 20, u.y));
           } else {
             collectDrop(focusDrop);
@@ -605,9 +640,10 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
           // chase the monster (up or down) at this camper's full speed —
           // min(spd, gap) used to slow campers near the target, letting a
           // 42px/s weave hold them just outside attack range forever
-          u.y += Math.sign(target.y - u.y) * u.spd * dt;
-          u.x += Math.sign(target.x - u.x) * u.spd * dt;
-          if (Math.abs(target.x - u.x) < u.spd * dt) u.x = target.x;
+          const spdNow = u.spd * (speedT > 0 ? 1.6 : 1);
+          u.y += Math.sign(target.y - u.y) * spdNow * dt;
+          u.x += Math.sign(target.x - u.x) * spdNow * dt;
+          if (Math.abs(target.x - u.x) < spdNow * dt) u.x = target.x;
           u.y = Math.max(CAMP_LINE, Math.min(BORDER - 20, u.y));
         } else if (u.atkCd <= 0) {
           u.atkCd = u.atk;
@@ -973,7 +1009,8 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   function startRun() {
     runScore = 0; camp = 3; wave = 0; over = false; betweenWaves = false;
     monsters = []; drops = []; spawnQueue = []; waveBannerT = 0; effects = [];
-    focusMonster = null; focusDrop = null; teamBuff = 0; teamCrit = 0; aegisT = 0;
+    focusMonster = null; focusDrop = null; teamBuff = 0; teamCrit = 0;
+    aegisT = 0; regenT = 0; speedT = 0; confuseT = 0;
     deployCampers();
     teamLv = campers.length ? campers.reduce((sum, u) => sum + lvlOf(u.id), 0) / campers.length : 1;
     buildPowerBar();
