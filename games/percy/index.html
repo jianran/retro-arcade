@@ -71,7 +71,7 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
   <div id="camp">
     <div id="wallet">🪙 0</div>
     <div id="teamHint"></div>
-    <a id="rosterLink" href="roster.html?v=2" target="_blank" rel="noopener">📋 View the roster &amp; powers</a>
+    <a id="rosterLink" href="roster.html?v=3" target="_blank" rel="noopener">📋 View the roster &amp; powers</a>
     <div id="roster"></div>
     <button class="btn primary" id="packBtn">🎁 Buy pack — 100 🪙</button>
     <button class="btn" id="fightBtn">⚔️ Fight at the border!</button>
@@ -149,6 +149,8 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     { id: 'anubis',   name: 'Anubis',          emoji: '🖤', rarity: 'god', dps: 26, hp: 84,  range: 30, spd: 68, atk: 0.4,  pw: 'wrath', pwName: 'Judgment', chain: 2, desc: 'God of death — doubles with Walt' },
     { id: 'zia',      name: 'Zia Rashid',      emoji: '🔥', rarity: 'legendary', dps: 22, hp: 74, range: 34, spd: 64, atk: 0.4, pw: 'burn', pwName: 'Flame of Ra', splash: 40, desc: 'Host of Ra — doubles with Carter' },
     { id: 'hades',    name: 'Hades',           emoji: '🌑', rarity: 'god', dps: 28, hp: 90,  range: 32, spd: 64, atk: 0.4,  pw: 'wrath', pwName: 'Underworld Wrath', chain: 3, desc: 'God of the dead — x5 with Zeus and Poseidon' },
+    { id: 'oldra',    name: 'Old Ra',           emoji: '🦓', rarity: 'epic', dps: 12, hp: 64,  range: 24, spd: 50, atk: 0.6, pw: 'prank', pwName: 'Weasels are sick!', desc: 'The senile sun god — "Zebra! Weasels are sick!"' },
+    { id: 'ra',       name: 'Ra (Fiery)',       emoji: '🌞', rarity: 'god', dps: 30, hp: 96,  range: 40, spd: 68, atk: 0.4, pw: 'burn', pwName: 'Cook Apophis', chain: 2, desc: 'The sun god at full power — cooks Apophis every time' },
   ];
   // pair synergies: powers double when both are fighting
   const SYNERGY_PAIRS = [
