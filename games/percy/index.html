@@ -1085,10 +1085,11 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
     if (over) return;
     over = true;
     running = false;
-    save.drachmas += runScore;
+    const banked = Math.max(0, runScore); // a weasel-cursed run can't drain the wallet
+    save.drachmas += banked;
     persist();
     endEl.style.display = 'block';
-    rankEl.textContent = '💀 The border fell at wave ' + wave + ' — +' + runScore + ' 🪙!';
+    rankEl.textContent = '💀 The border fell at wave ' + wave + ' — +' + banked + ' 🪙!';
     flavorEl.textContent = '"The gods have noticed," said Mr. D, reaching for a Diet Coke.';
   }
 
@@ -1174,8 +1175,10 @@ canvas { display: block; margin: 0 auto; border-radius: 16px;
         waveBannerT = 2;
       } else {
         for (const o of campers) { o.hp = 0; o.dead = true; }
+        runScore -= 300; // the sick weasels take their cut
+        scoreEl.textContent = runScore;
         audio.hurt();
-        waveBanner = '🦓 THE WEASELS WERE SICK!';
+        waveBanner = '🦓 THE WEASELS WERE SICK! -300 🪙';
         waveBannerT = 2;
       }
     }
